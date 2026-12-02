@@ -22,7 +22,6 @@ const skillCatalog = [
 ];
 const statuses = { pending:'Chưa bắt đầu', queued:'Xếp hàng', active:'Đang làm', review:'Chờ kiểm tra', done:'Hoàn thành' };
 const storageKey = 'lich-su-studio.v1';
-const retiredSampleIds = new Set(['saigon', 'hanoi']);
 const coverAssets = ['saigon.jpg','hanoi.jpg'];
 const $ = id => document.getElementById(id);
 const board = $('projects');
@@ -68,6 +67,18 @@ function emptyStep() {
 }
 function emptyProject(id, title, minutes, language, cover) {
   return {id,title,minutes,language,cover,steps:stages.map(emptyStep)};
+}
+function originalSampleProjects() {
+  const saigon = emptyProject('saigon', 'Operation Frequent Wind — Saigon, April 1975', 10, 'Tiếng Anh', 'saigon.jpg');
+  const hanoi = emptyProject('hanoi', 'From War to Diplomacy — U.S.–Vietnam Relations', 10, 'Tiếng Anh', 'hanoi.jpg');
+  saigon.steps[0].notes = 'Mở rộng bản thử 42 giây thành một tập 10 phút.';
+  hanoi.steps[0].notes = 'Phát triển bản thử 42 giây thành một tập 10 phút.';
+  saigon.steps[3].notes = 'Ảnh bìa: người sơ tán trên tàu USS Midway, ảnh của Hải quân Hoa Kỳ, 1975.';
+  hanoi.steps[3].notes = 'Ảnh bìa: Bill Clinton tại Hà Nội, tháng 11/2000. Ảnh White House Photograph Office, NARA 5722463.';
+  saigon.steps[4].link = 'https://drive.google.com/file/d/1jMPxQe1FtK1qwQ8iQF21l6vT1ywWyoew/view';
+  hanoi.steps[4].link = 'https://drive.google.com/file/d/1fncc6bq0N8ColHTaiJ5bQM_lRoo2D2U5/view';
+  for (const project of [saigon, hanoi]) project.steps[4].notes = 'Link dẫn tới bản thử 42 giây.';
+  return [saigon,hanoi];
 }
 function webUrl(value) {
   try {
@@ -126,8 +137,15 @@ function save(next) {
   render();
   return true;
 }
+const originalSampleVersions = new Map(
+  originalSampleProjects().map(project => [project.id, JSON.stringify(normalize(project))])
+);
+
 function parseProjects(json) {
-  return JSON.parse(json).filter(project => !retiredSampleIds.has(project?.id)).map(normalize);
+  return JSON.parse(json).map(normalize).filter(project => {
+    const original = originalSampleVersions.get(project.id);
+    return !original || JSON.stringify(project) !== original;
+  });
 }
 function loadProjects() {
   try {
