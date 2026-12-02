@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Theo dõi từng bước sản xuất video lịch sử, từ kịch bản đến YouTube và Shorts.">
+<title>Xưởng phim Lịch Sử</title>
+<link rel="stylesheet" href="style.css">
+<script src="production.js?v=2" defer></script>
+<script src="app.js" defer></script>
+<script src="youtube.js" defer></script>
+<script src="topic.js" defer></script>
+<script src="skill-lab.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="shell brand"><span class="brand-icon" aria-hidden="true">▤</span><strong>Xưởng phim Lịch Sử</strong><span class="brand-side">Quản lý sản xuất</span></div></header>
+<main class="shell">
+  <section class="hero"><div><h1>Quy trình sản xuất</h1><p>Theo dõi từng tập, từ kịch bản đến video dài và Shorts.</p></div><button id="add" class="primary" type="button">＋ Thêm video</button></section>
+  <section class="stats" aria-label="Tổng quan">
+    <div><span>Tổng số video</span><strong id="total">0</strong></div><div><span>Đang thực hiện</span><strong id="ongoing">0</strong></div><div><span>Chờ duyệt / kiểm định</span><strong id="review">0</strong></div><div><span>Hoàn thành</span><strong id="finished">0</strong></div>
+  </section>
+  <details class="skill-panel" id="channel-settings">
+    <summary>Quản lý kênh YouTube</summary>
+    <form id="channel-form">
+      <label>Tên kênh <input name="channelName" required maxlength="100"></label>
+      <label>ID kênh <input name="channelId" required pattern="UC[A-Za-z0-9_\-]{22}" placeholder="UC…"></label>
+      <label>Chủ đề <input name="topic" required maxlength="100"></label>
+      <label>Ngôn ngữ <input name="language" required maxlength="40" placeholder="Tiếng Anh"></label>
+      <label>Định dạng <select name="format"><option>Video dài</option><option>Shorts</option></select></label>
+      <label>Giờ đăng dự kiến (Việt Nam) <input name="slot" type="time" required></label>
+      <button class="secondary">Lưu kênh</button>
+    </form>
+    <p id="channel-summary" role="status"></p>
+    <p>Lịch dùng để điền giờ cho từng lần tải lên. Hồ sơ lưu trong trình duyệt này.</p>
+  </details>
+  <section class="topic-panel" aria-labelledby="topic-heading">
+    <h2 id="topic-heading">Từ chủ đề đến video</h2>
+    <form id="topic-form">
+      <label for="topic-input">Chủ đề lịch sử</label>
+      <div class="topic-input-row"><input id="topic-input" required maxlength="120" placeholder="Ví dụ: Apollo 11"><button id="topic-run" class="primary">Tạo video tự động</button></div>
+    </form>
+    <p>Video ngắn tiếng Anh, có lời dẫn, cảnh minh họa lắp ghép và phụ đề. Giữ tab mở khi dựng.</p>
+    <p id="topic-state" role="status" hidden></p>
+    <div id="topic-output" class="exchange" hidden><button id="topic-preview" type="button" class="secondary">Xem bản dựng</button><a id="topic-source" class="quiet" target="_blank" rel="noopener noreferrer">Nguồn tư liệu</a></div>
+  </section>
+  <details id="skill-lab" class="lab-panel">
+    <summary>Thử skill và công cụ video</summary>
+    <div class="lab-grid">
+      <section class="lab-card">
+        <h3>Tìm tư liệu</h3>
+        <p>Kiểm tra chủ đề, lời dẫn và nguồn trước khi dựng.</p>
+        <form id="lab-research">
+          <label>Chủ đề<input name="topic" value="Bức tường Berlin" required maxlength="120"></label>
+          <button class="secondary">Tìm nguồn</button>
+        </form>
+        <p id="lab-research-result" role="status"></p>
+        <a id="lab-reference" target="_blank" rel="noopener noreferrer" hidden>Mở nguồn tư liệu</a>
+        <pre id="lab-script" hidden></pre>
+        <a class="lab-source" href="https://www.mediawiki.org/wiki/API:Langlinks" target="_blank" rel="noopener noreferrer">Tài liệu MediaWiki</a>
+      </section>
+      <section class="lab-card">
+        <h3>So sánh giọng tiếng Anh</h3>
+        <p>Nghe cùng một câu bằng giọng Kokoro và meSpeak.</p>
+        <label>Lời dẫn<textarea id="lab-voice-text" rows="2" maxlength="250">In nineteen sixty-nine, Apollo eleven reached the Moon.</textarea></label>
+        <div class="lab-actions">
+          <button id="lab-kokoro" type="button" class="secondary">Tạo giọng Kokoro</button>
+          <button id="lab-mespeak" type="button" class="secondary">Tạo giọng meSpeak</button>
+        </div>
+        <p id="lab-voice-result" role="status"></p>
+        <label id="lab-kokoro-player" hidden>Kokoro<audio id="lab-kokoro-audio" controls></audio></label>
+        <label id="lab-mespeak-player" hidden>meSpeak<audio id="lab-mespeak-audio" controls></audio></label>
+        <a class="lab-source" href="https://github.com/hexgrad/kokoro" target="_blank" rel="noopener noreferrer">Mã nguồn Kokoro</a>
+      </section>
+      <section class="lab-card">
+        <h3>Remotion Captions</h3>
+        <p>Thử đọc tệp SRT, kiểm tra mốc thời gian và xem dữ liệu phụ đề.</p>
+        <label>Tệp SRT riêng (tùy chọn)<input id="lab-srt-file" type="file" accept=".srt,text/plain"></label>
+        <button id="lab-srt-run" type="button" class="secondary">Kiểm tra SRT</button>
+        <p id="lab-srt-result" role="status"></p>
+        <ol id="lab-srt-cues" hidden></ol>
+        <a class="lab-source" href="https://github.com/remotion-dev/remotion/blob/main/packages/skills/skills/remotion-captions/SKILL.md" target="_blank" rel="noopener noreferrer">Skill trên GitHub</a>
+      </section>
+      <section class="lab-card">
+        <h3>Three.js · Cảnh 3D</h3>
+        <p>Xem camera chuyển góc quanh mô hình lắp ghép.</p>
+        <label>Cảnh mẫu<select id="lab-scene"><option value="moon">Apollo 11</option><option value="studio">Trường quay lịch sử</option></select></label>
+        <div class="lab-actions">
+          <button id="lab-scene-run" type="button" class="secondary">Chạy cảnh 3D</button>
+          <button id="lab-scene-stop" type="button" class="quiet" hidden>Dừng cảnh</button>
+        </div>
+        <p id="lab-scene-result" role="status"></p>
+        <canvas id="lab-canvas" width="960" height="540" aria-label="Cảnh lắp ghép 3D" hidden></canvas>
+        <a class="lab-source" href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener noreferrer">Mã nguồn Three.js</a>
+      </section>
+    </div>
+  </details>
+  <nav id="channel-tabs" aria-label="Danh sách video theo kênh"></nav>
+  <section class="board" aria-labelledby="board-heading">
+    <div class="toolbar"><h2 id="board-heading">Danh sách video</h2><div class="filters"><input id="search" type="search" aria-label="Tìm theo tên video" placeholder="Tìm theo tên video"><select id="filter" aria-label="Lọc trạng thái"><option value="all">Tất cả trạng thái</option><option value="ongoing">Đang thực hiện</option><option value="review">Chờ duyệt / kiểm định</option><option value="finished">Hoàn thành</option></select></div></div>
+    <div id="projects"></div>
+  </section>
+  <footer><span>Dữ liệu lưu trong trình duyệt này.</span><div class="exchange"><button id="export" class="quiet" type="button">Tải bản sao</button><label for="import" class="quiet import-label">Nhập bản sao</label><input id="import" class="visually-hidden" type="file" accept=".json,application/json"></div></footer>
+  <p id="notice" role="status" class="notice" hidden></p>
+</main>
+
+<dialog id="video-dialog" aria-labelledby="video-heading">
+ <form id="video-form">
+  <header class="dialog-head"><h2 id="video-heading">Thêm video</h2><button class="icon close" type="button" aria-label="Đóng">×</button></header>
+  <label>Tên video<input name="title" required maxlength="120" placeholder="Saigon, April 1975"></label>
+  <div class="pair"><label>Thời lượng dự kiến (phút)<input name="minutes" type="number" min="1" max="180" step="1" value="10" required></label><label>Ngôn ngữ<select name="language"><option>Tiếng Anh</option><option>Tiếng Việt</option></select></label></div>
+  <label>Kênh YouTube<select name="channelId"></select></label>
+  <label>Link ảnh bìa <span>(tùy chọn)</span><input name="cover" type="url" placeholder="https://…"></label>
+  <div class="dialog-actions"><button id="delete-video" class="danger" type="button" hidden>Xóa video</button><button class="secondary close" type="button">Hủy</button><button class="primary" type="submit">Lưu video</button></div>
+ </form>
+</dialog>
+
+<dialog id="step-dialog" aria-labelledby="step-heading">
+ <form id="step-form">
+  <header class="dialog-head"><h2 id="step-heading"></h2><button class="icon close" type="button" aria-label="Đóng">×</button></header>
+  <p id="step-video" class="step-video"></p><p id="step-help" class="step-help"></p>
+  <div class="pair"><label>Trạng thái<select name="status"><option value="pending">Chưa bắt đầu</option><option value="queued">Xếp hàng</option><option value="active">Đang làm</option><option value="review">Chờ kiểm tra</option><option value="done">Hoàn thành</option></select></label><label>Tiến độ (%)<input name="progress" type="number" min="0" max="99" step="1" value="0" required></label></div>
+  <fieldset class="skill-panel">
+    <legend>Skill của bước</legend>
+    <label>Cấu hình<select name="skillMode"><option value="default">Skill đề xuất</option><option value="external">Skill từ GitHub</option></select></label>
+    <div id="default-skill"><a id="skill-guide" target="_blank" rel="noopener noreferrer"></a> · <a id="skill-source" target="_blank" rel="noopener noreferrer">Tài liệu công cụ</a></div>
+    <label id="external-skill" hidden>Link thư mục skill trên GitHub<input name="skillUrl" type="url" placeholder="https://github.com/…/tree/…"></label>
+    <p id="skill-detail"></p>
+  </fieldset>
+  <label>Link đầu ra <span>(tùy chọn)</span><input name="link" type="url" placeholder="https://…"></label>
+  <a id="step-link" target="_blank" rel="noopener noreferrer" hidden>Mở đầu ra đã lưu</a>
+  <label>Ghi chú<textarea name="notes" rows="3" maxlength="4000" placeholder="Việc còn lại hoặc thông tin cần kiểm tra"></textarea></label>
+  <a id="flow-direct" href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer" hidden>Mở Google Flow · Nano Banana 2.1</a>
+  <button id="flow-shortcut" class="secondary" type="button" hidden>Chuẩn bị hình và giọng cho tập</button>
+  <div id="production-panel" hidden>
+    <label>Kịch bản lời dẫn tiếng Anh<textarea id="production-script" rows="5" maxlength="12000" placeholder="Ví dụ: In July 1995, the United States announced it would normalize relations with Vietnam."></textarea></label>
+    <p class="step-video">Dán phần lời dẫn đã viết, mỗi đoạn một dòng. Soạn lời dẫn bằng ChatGPT trước nếu bạn đang có prompt. Giữ trang mở khi dựng.</p>
+    <details id="flow-settings" class="skill-panel">
+      <summary>Hình lắp ghép 3D từ Google Flow và giọng đọc riêng</summary>
+      <label>Mô tả nhân vật cố định<input id="flow-character" value="Krog, a brick-built minifigure with a square dark-brown beard, tan tunic, teal shoulder strap and expressive dark eyebrows"></label>
+      <button id="flow-prompts" class="secondary" type="button">Tạo prompt theo kịch bản</button>
+      <textarea id="flow-output" aria-label="Prompt Google Flow" rows="5" readonly hidden></textarea>
+      <a href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer">Mở Google Flow</a>
+      <p>Trong Flow, chọn Image → Nano Banana 2.1 → 16:9. Tải từng ảnh xuống rồi lưu vào tập này.</p>
+      <label>Ảnh hoặc clip từ Flow <input id="flow-media" type="file" multiple accept="image/*,video/mp4,video/webm"></label>
+      <p>Đặt tên cảnh 01, 02, 03 theo thứ tự. Ảnh có hiệu ứng camera nhẹ, clip giữ chuyển động gốc và dùng giọng đọc ở bên dưới.</p>
+      <div class="exchange">
+        <button id="flow-save" class="secondary" type="button">Lưu cảnh cho tập này</button>
+        <button id="flow-clear" class="quiet" type="button" hidden>Bỏ cảnh đã lưu</button>
+      </div>
+      <p id="flow-library-status" role="status"></p>
+      <label>Giọng đọc MP3 hoặc WAV <input id="flow-voice" type="file" accept="audio/*,.wav,.mp3"></label>
+      <p>Có thể dùng giọng tự thu hoặc tệp xuất từ công cụ như ElevenLabs. Khi dùng một tệp lời dẫn, thời gian phụ đề được ước tính theo số từ.</p>
+    </details>
+    <button class="primary" id="production-run" type="button">Lưu và chạy</button>
+    <p id="production-state" role="status"></p>
+    <video id="production-preview" controls hidden></video>
+    <a id="production-download" hidden>Tải video</a>
+  </div>
+  <button id="youtube-open" class="secondary" type="button" hidden>Mở công cụ đăng YouTube</button>
+  <div class="dialog-actions"><button class="secondary close" type="button">Hủy</button><button class="primary" type="submit">Lưu bước</button></div>
+ </form>
+</dialog>
+<dialog id="youtube-dialog" aria-labelledby="youtube-heading">
+ <form id="youtube-form">
+  <header class="dialog-head"><h2 id="youtube-heading">Đăng YouTube</h2><button id="youtube-close" class="icon" type="button" aria-label="Đóng">×</button></header>
+  <p id="youtube-episode" class="step-video"></p>
+  <fieldset class="skill-panel">
+    <legend>Kết nối kênh</legend>
+    <label>OAuth Client ID của Google<input name="clientId" required autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+    <p>Dùng Client ID loại Web application. Tài khoản Google sẽ cấp quyền trực tiếp trong cửa sổ đăng nhập.</p>
+    <details><summary>Cài đặt lần đầu trên Google Cloud</summary>
+      <p>Bật YouTube Data API v3. Tạo OAuth Client ID loại Web application và thêm địa chỉ hiện tại vào Authorized JavaScript origins.</p>
+      <p><code id="youtube-origin"></code></p>
+      <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Mở Google Cloud</a>
+    </details>
+    <button id="youtube-connect" class="secondary" type="button">Kết nối kênh YouTube</button>
+    <p id="youtube-channel" role="status">Chưa kết nối kênh.</p>
+  </fieldset>
+  <label>Kênh đã lưu<select name="profile"><option value="">Chọn kênh</option></select></label>
+  <label>Tệp video<input name="video" type="file" accept=".mp4,.webm,video/mp4,video/webm" required></label>
+  <label>Tiêu đề<input name="title" required maxlength="100"></label>
+  <label>Mô tả<textarea name="description" maxlength="5000" rows="2"></textarea></label>
+  <label>Chế độ hiển thị<select name="visibility"><option value="private">Riêng tư</option><option value="unlisted">Không công khai</option><option value="public">Công khai</option><option value="scheduled">Lên lịch công khai</option></select></label>
+  <label id="youtube-time-label" hidden>Ngày giờ đăng (giờ Việt Nam)<input name="publishTime" type="datetime-local" disabled></label>
+  <label>Video có dành cho trẻ em không?<select name="audience" required><option value="">Chọn đối tượng</option><option value="no">Không dành cho trẻ em</option><option value="yes">Dành cho trẻ em</option></select></label>
+  <p id="youtube-result" role="status" class="step-video"></p>
+  <a id="youtube-result-link" hidden target="_blank" rel="noopener noreferrer">Mở video đã tải lên</a>
+  <progress id="youtube-progress" max="100" value="0" hidden aria-label="Tiến độ tải lên"></progress>
+  <div class="dialog-actions"><button id="youtube-submit" class="primary" type="submit" disabled>Xác nhận tải lên YouTube</button></div>
+ </form>
+</dialog>
+<dialog id="row-preview" aria-labelledby="row-preview-title">
+  <div class="dialog-head"><h2 id="row-preview-title"></h2><form method="dialog"><button class="icon" aria-label="Đóng">×</button></form></div>
+  <p id="row-preview-status" role="status"></p>
+  <video id="row-preview-video" controls playsinline hidden></video>
+  <div class="dialog-actions">
+    <a id="row-preview-link" class="quiet" target="_blank" rel="noopener noreferrer" hidden>Mở link bản dựng</a>
+    <a id="row-preview-download" class="primary" hidden>Tải video</a>
+  </div>
+</dialog>
+</body>
+</html>
