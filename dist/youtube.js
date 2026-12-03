@@ -17,26 +17,59 @@
   const close = $('youtube-close');
   const profileKey = 'lich-su-studio.youtube-channels.v1';
   const profileForm = $('channel-form');
+  const editor = $('channel-profile-editor');
+  const preset = $('channel-workflow-preset');
   let profiles = [];
-  try { profiles = JSON.parse(localStorage.getItem(profileKey) || '[]'); } catch {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(profileKey) || '[]');
+    if (Array.isArray(saved)) profiles = saved;
+  } catch {}
   function renderProfiles() {
-    const choices = profiles.map(profile => new Option(profile.name,profile.id));
-    fields.profile.replaceChildren(new Option('Chọn kênh',''),...choices);
+    fields.profile.replaceChildren(new Option('Chọn kênh',''),...profiles.map(profile => new Option(profile.name,profile.id)));
+    editor.replaceChildren(new Option('Thêm kênh mới',''),...profiles.map(profile => new Option(profile.name,profile.id)));
     $('channel-summary').textContent = profiles.map(p => [p.name,p.topic,p.language,p.format,p.slot].join(' · ')).join(' | ');
   }
+  function syncPreset() {
+    const workflow = readWorkflowFields(profileForm.elements);
+    preset.value = Object.keys(workflowPresets).find(name =>
+      Object.keys(workflowFields).every(key => workflowPresets[name][key] === workflow[key])
+    ) || 'custom';
+  }
+  editor.addEventListener('change',() => {
+    profileForm.reset();
+    const form = profileForm.elements;
+    const profile = profiles.find(item => item.id === editor.value);
+    form.channelId.readOnly = !!profile;
+    if (profile) {
+      form.channelName.value = profile.name;
+      form.channelId.value = profile.id;
+      for (const field of ['topic','language','format','slot']) form[field].value = profile[field];
+    }
+    fillWorkflowFields(form,profile?.skills);
+    syncPreset();
+  });
+  preset.addEventListener('change',() => {
+    if (preset.value !== 'custom') fillWorkflowFields(profileForm.elements,workflowPresets[preset.value]);
+  });
+  for (const field of Object.values(workflowFields)) profileForm.elements[field].addEventListener('change',syncPreset);
   profileForm.addEventListener('submit',event => {
     event.preventDefault();
     const f = profileForm.elements;
     const next = {id:f.channelId.value.trim(),name:f.channelName.value.trim(),topic:f.topic.value.trim(),
-      language:f.language.value.trim(),format:f.format.value,slot:f.slot.value};
+      language:f.language.value.trim(),format:f.format.value,slot:f.slot.value,skills:readWorkflowFields(f)};
     if (!/^UC[\w-]{22}$/.test(next.id) || !next.name || !next.topic || !next.language) return;
-    const updated = [...profiles.filter(p => p.id !== next.id),next];
+    const updated = profiles.some(p => p.id === next.id)
+      ? profiles.map(p => p.id === next.id ? {...p,...next} : p)
+      : [...profiles,next];
     try {localStorage.setItem(profileKey,JSON.stringify(updated));}
     catch { $('channel-summary').textContent = 'Trình duyệt chưa lưu được hồ sơ.'; return; }
     profiles = updated;
     renderProfiles();
+    editor.value = next.id;
+    f.channelId.readOnly = true;
+    syncPreset();
     document.dispatchEvent(new Event('studio-channels-changed'));
-    profileForm.reset();
+    notify('Đã lưu skill cho kênh '+next.name+'.');
   });
   renderProfiles();
   function nextSlot(slot,now = new Date()) {

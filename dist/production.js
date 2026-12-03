@@ -156,6 +156,9 @@ const studioProduction = (() => {
       await audio.resume();
       const lines = chunks(await script);
       if (!lines.length) throw new Error('Nhập ít nhất một câu lời dẫn.');
+      if (options.requireVoice && !options.voice) throw new Error('Kênh dùng giọng từ tệp. Hãy chọn MP3 hoặc WAV trong phần Hình ảnh và giọng đọc.');
+      const requiredMedia = options.requireMedia ? await options.media : undefined;
+      if (options.requireMedia && !requiredMedia?.length) throw new Error('Kênh dùng cảnh từ Google Flow. Hãy nhập hoặc lưu ảnh, clip cho tập này.');
       onStage(2);
       const voice = options.voice ? await audio.decodeAudioData(await options.voice.arrayBuffer()) : null;
       let buffers = [];
@@ -176,7 +179,7 @@ const studioProduction = (() => {
       onStage(3);
       const graphics = options.graphics ? await options.graphics() : undefined;
       if (graphics) releases.push(() => graphics.dispose());
-      const visuals = await Promise.all(((await options.media) || []).map(file => loadVisual(file,releases)));
+      const visuals = await Promise.all((requiredMedia || await options.media || []).map(file => loadVisual(file,releases)));
       let duration = 0;
       const totalWords = lines.join(' ').split(/\s+/).length;
       const scenes = lines.map((text,index) => {
@@ -266,6 +269,7 @@ function openProduction(project,index) {
   const panel=$('production-panel');
   panel.hidden=index!==0;
   if (index!==0) return;
+  $('production-workflow-summary').textContent=workflowSummary(renderWorkflow(profileWorkflow(project.channelId),false));
   const input=$('production-script');
   if (input.dataset.project !== project.id) {
     $('flow-voice').value='';
@@ -326,6 +330,9 @@ document.addEventListener('DOMContentLoaded',() => {
   run.addEventListener('click',async () => {
     if (productionJob) return;
     const id=currentProject, script=$('production-script').value.trim();
+    const project=projects.find(item=>item.id===id);
+    if (!project) return;
+    const workflow=renderWorkflow(profileWorkflow(project.channelId),false);
     if (!script) {$('production-state').textContent='Hãy nhập lời dẫn tiếng Anh.';return;}
     if (looksLikeScriptPrompt(script)) {
       $('production-state').textContent='Đây là prompt tạo kịch bản. Hãy dùng prompt trong ChatGPT, rồi dán phần lời dẫn tiếng Anh được tạo ra vào ô này.';
@@ -347,9 +354,19 @@ document.addEventListener('DOMContentLoaded',() => {
     let stage=2;
     try {
       const selected=Array.from($('flow-media').files);
-      const media=Promise.resolve(selected.length ? selected : studioProduction.readScenes(id)).then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[]);
+      const imported=workflow.visual==='auto' || workflow.visual==='flow';
+      const media=imported ? Promise.resolve(selected.length ? selected : studioProduction.readScenes(id))
+        .then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[]) : undefined;
       const voice=$('flow-voice').files[0];
-      const blob=await studioProduction.render(script,next => {stage=next;setStage(next);},{media,voice});
+      const blob=await studioProduction.render(script,next => {stage=next;setStage(next);},{
+        media,voice,requireMedia:workflow.visual==='flow',requireVoice:workflow.voice==='file',
+        narrate:workflowNarrator(workflow,message=>{
+          if (currentProject===id && currentStep===0) $('production-state').textContent=message;
+        }),
+        graphics:workflowGraphics(workflow,()=>({
+          title:project.title,credit:project.steps[0].link ? 'SOURCE IN PROJECT NOTES' : 'SCRIPT PROVIDED BY CREATOR'
+        }))
+      });
       await studioProduction.save(id,blob);
       setStage(6);
       const project=projects.find(item=>item.id===id);

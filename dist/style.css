@@ -120,3 +120,7 @@ dialog a{color:var(--teal);font-size:.9rem}
 .lab-card .lab-source{font-size:.82rem;color:var(--muted);margin-top:auto}
 .lab-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:760px){.lab-grid{grid-template-columns:1fr}.lab-card form{grid-template-columns:1fr}}
+
+#channel-settings .channel-picker{margin-top:12px;max-width:360px}
+.channel-workflow-fields{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px;margin:4px 0}
+.channel-workflow-fields legend{font-size:.875rem;font-weight:700;padding:0 5px}

@@ -172,6 +172,7 @@ function render() {
   const shown = scoped.filter(project => project.title.toLocaleLowerCase('vi').includes(term) && (filter === 'all' || category(project) === filter));
   board.replaceChildren(...shown.map(renderProject));
   if (!shown.length) board.append(el('p','empty',scoped.length ? 'Không tìm thấy video phù hợp.' : 'Hãy thêm video để bắt đầu.'));
+  document.dispatchEvent(new Event('studio-channel-rendered'));
 }
 function renderProject(project) {
   const article = el('article','project');
@@ -300,6 +301,10 @@ function openStep(project,index) {
   $('step-heading').textContent = stages[index][0];
   $('step-video').textContent = project.title;
   $('step-help').textContent = stages[index][1];
+  const skillKey = {0:'script',2:'voice',3:'visual'}[index];
+  const currentSkill = $('step-channel-skill');
+  currentSkill.hidden = !project.channelId || !skillKey;
+  if (!currentSkill.hidden) currentSkill.textContent = 'Skill của kênh: ' + workflowOptions[skillKey][profileWorkflow(project.channelId)[skillKey]];
   for (const key of ['status','progress','link','notes']) stepForm.elements[key].value = step[key];
   $('step-link').hidden = !step.link;
   $('step-link').href = step.link || '#';

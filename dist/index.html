@@ -5,7 +5,8 @@
 <meta name="description" content="Theo dõi từng bước sản xuất video lịch sử, từ kịch bản đến YouTube và Shorts.">
 <title>Xưởng phim Lịch Sử</title>
 <link rel="stylesheet" href="style.css">
-<script src="production.js?v=2" defer></script>
+<script src="channel-workflow.js" defer></script>
+<script src="production.js?v=3" defer></script>
 <script src="app.js" defer></script>
 <script src="youtube.js" defer></script>
 <script src="topic.js" defer></script>
@@ -20,6 +21,7 @@
   </section>
   <details class="skill-panel" id="channel-settings">
     <summary>Quản lý kênh YouTube</summary>
+    <label class="channel-picker">Hồ sơ kênh <select id="channel-profile-editor"><option value="">Thêm kênh mới</option></select></label>
     <form id="channel-form">
       <label>Tên kênh <input name="channelName" required maxlength="100"></label>
       <label>ID kênh <input name="channelId" required pattern="UC[A-Za-z0-9_\-]{22}" placeholder="UC…"></label>
@@ -27,6 +29,13 @@
       <label>Ngôn ngữ <input name="language" required maxlength="40" placeholder="Tiếng Anh"></label>
       <label>Định dạng <select name="format"><option>Video dài</option><option>Shorts</option></select></label>
       <label>Giờ đăng dự kiến (Việt Nam) <input name="slot" type="time" required></label>
+      <fieldset class="channel-workflow-fields">
+        <legend>Skill cho kênh này</legend>
+        <label>Bộ thiết lập <select id="channel-workflow-preset"><option value="default">Mặc định</option><option value="history">Lịch sử 3D</option><option value="krog">Krog · Người que</option><option value="flow">Ảnh từ Google Flow</option><option value="custom">Tùy chỉnh</option></select></label>
+        <label>Kịch bản <select name="scriptSkill"><option value="research">Tìm nguồn lịch sử</option><option value="manual">Nhập lời dẫn riêng</option></select></label>
+        <label>Giọng đọc <select name="voiceSkill"><option value="auto">Theo cách dựng</option><option value="kokoro">Kokoro tiếng Anh</option><option value="mespeak">meSpeak tiếng Anh</option><option value="file">Tệp MP3 hoặc WAV</option></select></label>
+        <label>Hình ảnh <select name="visualSkill"><option value="auto">Theo cách dựng</option><option value="brick">Lắp ghép 3D</option><option value="stick">Người que 2D</option><option value="flow">Ảnh hoặc clip từ Flow</option></select></label>
+      </fieldset>
       <button class="secondary">Lưu kênh</button>
     </form>
     <p id="channel-summary" role="status"></p>
@@ -35,10 +44,10 @@
   <section class="topic-panel" aria-labelledby="topic-heading">
     <h2 id="topic-heading">Từ chủ đề đến video</h2>
     <form id="topic-form">
-      <label for="topic-input">Chủ đề lịch sử</label>
+      <label id="topic-input-label" for="topic-input">Chủ đề lịch sử</label>
       <div class="topic-input-row"><input id="topic-input" required maxlength="120" placeholder="Ví dụ: Apollo 11"><button id="topic-run" class="primary">Tạo video tự động</button></div>
     </form>
-    <p>Video ngắn tiếng Anh, có lời dẫn, cảnh minh họa lắp ghép và phụ đề. Giữ tab mở khi dựng.</p>
+    <p id="topic-workflow-summary"></p>
     <p id="topic-state" role="status" hidden></p>
     <div id="topic-output" class="exchange" hidden><button id="topic-preview" type="button" class="secondary">Xem bản dựng</button><a id="topic-source" class="quiet" target="_blank" rel="noopener noreferrer">Nguồn tư liệu</a></div>
   </section>
@@ -116,7 +125,7 @@
 <dialog id="step-dialog" aria-labelledby="step-heading">
  <form id="step-form">
   <header class="dialog-head"><h2 id="step-heading"></h2><button class="icon close" type="button" aria-label="Đóng">×</button></header>
-  <p id="step-video" class="step-video"></p><p id="step-help" class="step-help"></p>
+  <p id="step-video" class="step-video"></p><p id="step-help" class="step-help"></p><p id="step-channel-skill" class="step-video" hidden></p>
   <div class="pair"><label>Trạng thái<select name="status"><option value="pending">Chưa bắt đầu</option><option value="queued">Xếp hàng</option><option value="active">Đang làm</option><option value="review">Chờ kiểm tra</option><option value="done">Hoàn thành</option></select></label><label>Tiến độ (%)<input name="progress" type="number" min="0" max="99" step="1" value="0" required></label></div>
   <fieldset class="skill-panel">
     <legend>Skill của bước</legend>
@@ -131,6 +140,7 @@
   <a id="flow-direct" href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer" hidden>Mở Google Flow · Nano Banana 2.1</a>
   <button id="flow-shortcut" class="secondary" type="button" hidden>Chuẩn bị hình và giọng cho tập</button>
   <div id="production-panel" hidden>
+    <p id="production-workflow-summary" class="step-video"></p>
     <label>Kịch bản lời dẫn tiếng Anh<textarea id="production-script" rows="5" maxlength="12000" placeholder="Ví dụ: In July 1995, the United States announced it would normalize relations with Vietnam."></textarea></label>
     <p class="step-video">Dán phần lời dẫn đã viết, mỗi đoạn một dòng. Soạn lời dẫn bằng ChatGPT trước nếu bạn đang có prompt. Giữ trang mở khi dựng.</p>
     <details id="flow-settings" class="skill-panel">

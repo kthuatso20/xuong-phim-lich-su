@@ -119,6 +119,21 @@ const topicOutput=$('topic-output');
 const topicState=$('topic-state');
 const topicRun=$('topic-run');
 let topicResultId;
+function topicWorkflowControls() {
+  const selected=profileWorkflow(activeChannel);
+  const manual=selected.script==='manual';
+  const workflow=renderWorkflow(selected,!manual);
+  const requiresFiles=workflow.voice==='file' || workflow.visual==='flow';
+  const profile=channelProfiles().find(channel=>channel.id===activeChannel);
+  $('topic-input-label').textContent = manual ? 'Tên tập' : 'Chủ đề lịch sử';
+  $('topic-input').placeholder=manual ? 'Ví dụ: Krog đi làm ngày đầu' : 'Ví dụ: Apollo 11';
+  topicRun.textContent=manual ? 'Tạo tập và nhập lời dẫn' : requiresFiles ? 'Soạn lời dẫn' : 'Tạo video tự động';
+  $('topic-workflow-summary').textContent=(profile ? profile.name+' · ' : '')+workflowSummary(workflow)+
+    (manual ? '. Hãy nhập lời dẫn ở bước Kịch bản.' : requiresFiles ? '. Chuẩn bị tệp cho bước còn lại sau khi có lời dẫn.' : '. Giữ tab mở khi dựng.');
+}
+document.addEventListener('studio-channel-rendered',topicWorkflowControls);
+topicWorkflowControls();
+
 $('topic-preview').addEventListener('click',()=>{
   const project=projects.find(p=>p.id===topicResultId);
   if (project) showRowPreview(project);
@@ -132,14 +147,22 @@ topicForm.addEventListener('submit',async event=>{
     topicState.textContent=productionJob ? 'Một video đang được dựng.' : 'Hãy nhập chủ đề.';
     return;
   }
+  const workflow=renderWorkflow(profileWorkflow(activeChannel),true);
+  const manual=workflow.script==='manual';
+  const draft=workflow.voice==='file' || workflow.visual==='flow';
   const project=emptyProject(crypto.randomUUID(),topic,1,'Tiếng Anh','');
   project.channelId=activeChannel;
-  project.steps[0].status='active';
+  if (!manual) project.steps[0].status='active';
   if (!save([project,...projects])) return;
-  productionJob=project.id;
-  topicRun.disabled=true;
   topicOutput.hidden=true;
   topicState.hidden=false;
+  if (manual) {
+    topicState.textContent='Đã tạo tập. Dán lời dẫn vào bước Kịch bản.';
+    openStep(project,0);
+    return;
+  }
+  productionJob=project.id;
+  topicRun.disabled=true;
   topicState.textContent='Đang tìm nguồn và soạn lời dẫn…';
   const labels={2:'Đang tạo giọng tiếng Anh…',3:'Đang chuẩn bị cảnh lắp ghép…',4:'Đang ghi hình và ghép phụ đề. Hãy giữ tab mở…',5:'Đang kiểm tra tệp…'};
   let stage=0, record;
@@ -151,7 +174,7 @@ topicForm.addEventListener('submit',async event=>{
         const next={...step,status:i<index?'done':i===index?(failure?'review':'active'):'pending',progress:i<index?100:0};
         if (i===0 && record) Object.assign(next,{script:record.script,link:record.source,notes:'Nguồn lời dẫn: '+record.credit+'.'});
         if (i===1 && record) next.notes='Bản nháp theo nguồn ghi ở bước Kịch bản. Nên xem lại nội dung trước khi đăng.';
-        if (i===3 && record) next.notes='Cảnh lắp ghép minh họa.';
+        if (i===3 && record) next.notes=workflow.visual==='stick'?'Hoạt hình người que minh họa.':'Cảnh lắp ghép minh họa.';
         if (i===index && failure) next.notes=[next.notes,failure].filter(Boolean).join('\n').slice(-4000);
         return next;
       })
@@ -163,12 +186,22 @@ topicForm.addEventListener('submit',async event=>{
   const script=researched.then(result=>result.script);
   script.catch(()=>{});
   try {
-    const blob=await studioProduction.render(script,setStage,{
-      narrate:lines=>topicNarration(lines,message=>{topicState.textContent=message;}),
-      graphics:async ()=>{
-        const module=await import('./topic-graphics.js');
-        return module.createTopicGraphics(record);
+    if (draft) {
+      await researched;
+      setStage(1);
+      topicState.textContent='Đã soạn lời dẫn. Mở bước Kịch bản để thêm '+(
+        workflow.voice==='file' && workflow.visual==='flow' ? 'giọng đọc và cảnh từ Flow.' :
+        workflow.voice==='file' ? 'tệp giọng đọc.' : 'ảnh hoặc clip từ Flow.'
+      );
+      if (!document.querySelector('dialog[open]')) {
+        openStep(projects.find(p=>p.id===project.id),0);
+        $('flow-settings').open=true;
       }
+      return;
+    }
+    const blob=await studioProduction.render(script,setStage,{
+      narrate:workflowNarrator(workflow,message=>{topicState.textContent=message;}),
+      graphics:workflowGraphics(workflow,()=>record)
     });
     await studioProduction.save(project.id,blob);
     setStage(6);
@@ -182,5 +215,6 @@ topicForm.addEventListener('submit',async event=>{
   } finally {
     productionJob=undefined;
     topicRun.disabled=false;
+    if (currentStep===0) $('production-run').disabled=false;
   }
 });
