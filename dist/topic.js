@@ -123,7 +123,7 @@ function topicWorkflowControls() {
   const selected=profileWorkflow(activeChannel);
   const manual=selected.script==='manual';
   const workflow=renderWorkflow(selected,!manual);
-  const requiresFiles=workflow.voice==='file' || workflow.visual==='flow';
+  const requiresFiles=workflow.voice==='file' || workflowNeedsMedia(workflow);
   const profile=channelProfiles().find(channel=>channel.id===activeChannel);
   $('topic-input-label').textContent = manual ? 'Tên tập' : 'Chủ đề lịch sử';
   $('topic-input').placeholder=manual ? 'Ví dụ: Krog đi làm ngày đầu' : 'Ví dụ: Apollo 11';
@@ -149,7 +149,7 @@ topicForm.addEventListener('submit',async event=>{
   }
   const workflow=renderWorkflow(profileWorkflow(activeChannel),true);
   const manual=workflow.script==='manual';
-  const draft=workflow.voice==='file' || workflow.visual==='flow';
+  const draft=workflow.voice==='file' || workflowNeedsMedia(workflow);
   const project=emptyProject(crypto.randomUUID(),topic,1,'Tiếng Anh','');
   project.channelId=activeChannel;
   if (!manual) project.steps[0].status='active';
@@ -189,10 +189,11 @@ topicForm.addEventListener('submit',async event=>{
     if (draft) {
       await researched;
       setStage(1);
-      topicState.textContent='Đã soạn lời dẫn. Mở bước Kịch bản để thêm '+(
-        workflow.voice==='file' && workflow.visual==='flow' ? 'giọng đọc và cảnh từ Flow.' :
-        workflow.voice==='file' ? 'tệp giọng đọc.' : 'ảnh hoặc clip từ Flow.'
-      );
+      const inputs=[];
+      if (workflow.voice==='file') inputs.push('tệp giọng đọc');
+      if (workflow.visual==='flow') inputs.push('ảnh hoặc clip từ Flow');
+      if (workflow.visual==='blender') inputs.push('clip đã xuất từ Blender');
+      topicState.textContent='Đã soạn lời dẫn. Mở bước Kịch bản để thêm '+inputs.join(' và ')+'.';
       if (!document.querySelector('dialog[open]')) {
         openStep(projects.find(p=>p.id===project.id),0);
         $('flow-settings').open=true;

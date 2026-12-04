@@ -308,7 +308,10 @@ function openStep(project,index) {
   for (const key of ['status','progress','link','notes']) stepForm.elements[key].value = step[key];
   $('step-link').hidden = !step.link;
   $('step-link').href = step.link || '#';
-  const [slug,title,source] = skillCatalog[index];
+  const blenderVisual=index===3 && profileWorkflow(project.channelId).visual==='blender';
+  const [slug,title,source] = blenderVisual
+    ? ['blender','Blender · Chuyển động 3D','https://docs.blender.org/manual/en/latest/']
+    : skillCatalog[index];
   $('skill-guide').textContent = title;
   $('skill-guide').href = 'skills/' + slug + '.md';
   $('skill-source').href = source;
@@ -317,7 +320,11 @@ function openStep(project,index) {
   updateSkillPanel();
   updateProgressInput();
   $('youtube-open').hidden = index !== 6;
-  $('flow-direct').hidden = index !== 3;
+  const blenderExample=$('blender-example');
+  blenderExample.hidden=index!==3;
+  blenderExample.open=false;
+  $('blender-example-status').textContent='';
+  $('flow-direct').hidden = index !== 3 || blenderVisual;
   $('flow-shortcut').hidden = ![2,3].includes(index);
   openProduction(project,index);
   stepDialog.showModal();
@@ -470,4 +477,46 @@ $('flow-shortcut').addEventListener('click',() => {
   stepDialog.close();
   openStep(project,0);
   $('flow-settings').open = true;
+});
+
+$('blender-example').addEventListener('toggle',()=>{
+  if (!$('blender-example').open) $('blender-example-player').pause();
+});
+stepDialog.addEventListener('close',()=>$('blender-example-player').pause());
+
+$('blender-use-example').addEventListener('click',async () => {
+  const id=currentProject;
+  const project=projects.find(item=>item.id===id);
+  if (!project) return;
+  const status=$('blender-example-status');
+  const mode=profileWorkflow(project.channelId).visual;
+  if (!['auto','blender'].includes(mode)) {
+    status.textContent='Chọn hình ảnh “Clip xuất từ Blender” trong hồ sơ kênh để dùng clip này khi dựng.';
+    return;
+  }
+  const button=$('blender-use-example');
+  button.disabled=true;
+  const report=message=>{
+    if (currentProject===id && currentStep===3) status.textContent=message;
+  };
+  try {
+    const saved=await studioProduction.readScenes(id);
+    if (saved?.length && !confirm('Thay cảnh đã lưu của tập bằng clip mẫu Blender?')) return;
+    report('Đang tải clip mẫu…');
+    const response=await fetch('blender/hanoi-1995.mp4',{signal:AbortSignal.timeout(15000)});
+    if (!response.ok || !response.headers.get('Content-Type')?.startsWith('video/')) throw new Error('Không tải được clip mẫu.');
+    const blob=await response.blob();
+    if (!blob.size || !projects.some(item=>item.id===id)) return;
+    if (productionJob===id) {
+      report('Tập đang được dựng. Hãy lưu clip sau khi dựng xong.');
+      return;
+    }
+    await studioProduction.saveScenes(id,[new File([blob],'01-hanoi-1995-blender.mp4',{type:'video/mp4'})]);
+    if ($('production-script').dataset.project===id) $('flow-media').value='';
+    report('Đã lưu clip cho tập này. Mở Kịch bản và bấm Lưu và chạy để ghép với lời dẫn.');
+  } catch {
+    report('Chưa lưu được clip mẫu. Bạn có thể tải MP4 và nhập thủ công.');
+  } finally {
+    button.disabled=false;
+  }
 });

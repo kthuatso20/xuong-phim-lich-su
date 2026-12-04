@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Theo dõi từng bước sản xuất video lịch sử, từ kịch bản đến YouTube và Shorts.">
 <title>Xưởng phim Lịch Sử</title>
-<link rel="stylesheet" href="style.css">
-<script src="channel-workflow.js" defer></script>
-<script src="production.js?v=3" defer></script>
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script src="channel-workflow.js?v=2" defer></script>
+<script src="production.js?v=4" defer></script>
+<script src="app.js?v=2" defer></script>
 <script src="youtube.js" defer></script>
-<script src="topic.js" defer></script>
+<script src="topic.js?v=2" defer></script>
 <script src="skill-lab.js" defer></script>
 </head>
 <body>
@@ -31,10 +31,10 @@
       <label>Giờ đăng dự kiến (Việt Nam) <input name="slot" type="time" required></label>
       <fieldset class="channel-workflow-fields">
         <legend>Skill cho kênh này</legend>
-        <label>Bộ thiết lập <select id="channel-workflow-preset"><option value="default">Mặc định</option><option value="history">Lịch sử 3D</option><option value="krog">Krog · Người que</option><option value="flow">Ảnh từ Google Flow</option><option value="custom">Tùy chỉnh</option></select></label>
+        <label>Bộ thiết lập <select id="channel-workflow-preset"><option value="default">Mặc định</option><option value="history">Lịch sử 3D</option><option value="krog">Krog · Người que</option><option value="flow">Ảnh từ Google Flow</option><option value="blender">Cảnh dựng bằng Blender</option><option value="custom">Tùy chỉnh</option></select></label>
         <label>Kịch bản <select name="scriptSkill"><option value="research">Tìm nguồn lịch sử</option><option value="manual">Nhập lời dẫn riêng</option></select></label>
         <label>Giọng đọc <select name="voiceSkill"><option value="auto">Theo cách dựng</option><option value="kokoro">Kokoro tiếng Anh</option><option value="mespeak">meSpeak tiếng Anh</option><option value="file">Tệp MP3 hoặc WAV</option></select></label>
-        <label>Hình ảnh <select name="visualSkill"><option value="auto">Theo cách dựng</option><option value="brick">Lắp ghép 3D</option><option value="stick">Người que 2D</option><option value="flow">Ảnh hoặc clip từ Flow</option></select></label>
+        <label>Hình ảnh <select name="visualSkill"><option value="auto">Theo cách dựng</option><option value="brick">Lắp ghép 3D</option><option value="stick">Người que 2D</option><option value="flow">Ảnh hoặc clip từ Flow</option><option value="blender">Clip xuất từ Blender</option></select></label>
       </fieldset>
       <button class="secondary">Lưu kênh</button>
     </form>
@@ -138,20 +138,33 @@
   <a id="step-link" target="_blank" rel="noopener noreferrer" hidden>Mở đầu ra đã lưu</a>
   <label>Ghi chú<textarea name="notes" rows="3" maxlength="4000" placeholder="Việc còn lại hoặc thông tin cần kiểm tra"></textarea></label>
   <a id="flow-direct" href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer" hidden>Mở Google Flow · Nano Banana 2.1</a>
+  <details id="blender-example" class="skill-panel" hidden>
+    <summary>Blender · Cảnh mẫu Hà Nội 1995</summary>
+    <p>Hai nhân vật lắp ghép chuyển động trong một cảnh 3D tái hiện. Dùng tệp mẫu để chỉnh nhân vật và camera trong Blender, rồi xuất clip MP4 để ghép với lời dẫn trong Xưởng phim.</p>
+    <video id="blender-example-player" src="blender/hanoi-1995.mp4" poster="blender/hanoi-1995.jpg" controls playsinline preload="none" aria-label="Cảnh minh họa Blender Hà Nội 1995"></video>
+    <div class="exchange">
+      <a class="quiet" href="blender/hanoi-1995.blend" download>Tải tệp Blender</a>
+      <a class="quiet" href="blender/hanoi-1995.mp4" download>Tải clip MP4</a>
+      <button id="blender-use-example" type="button" class="secondary">Lưu clip mẫu vào tập</button>
+    </div>
+    <p id="blender-example-status" role="status"></p>
+  </details>
   <button id="flow-shortcut" class="secondary" type="button" hidden>Chuẩn bị hình và giọng cho tập</button>
   <div id="production-panel" hidden>
     <p id="production-workflow-summary" class="step-video"></p>
     <label>Kịch bản lời dẫn tiếng Anh<textarea id="production-script" rows="5" maxlength="12000" placeholder="Ví dụ: In July 1995, the United States announced it would normalize relations with Vietnam."></textarea></label>
     <p class="step-video">Dán phần lời dẫn đã viết, mỗi đoạn một dòng. Soạn lời dẫn bằng ChatGPT trước nếu bạn đang có prompt. Giữ trang mở khi dựng.</p>
     <details id="flow-settings" class="skill-panel">
-      <summary>Hình lắp ghép 3D từ Google Flow và giọng đọc riêng</summary>
+      <summary>Ảnh, clip và giọng đọc riêng</summary>
+      <div id="flow-prompt-controls">
       <label>Mô tả nhân vật cố định<input id="flow-character" value="Krog, a brick-built minifigure with a square dark-brown beard, tan tunic, teal shoulder strap and expressive dark eyebrows"></label>
       <button id="flow-prompts" class="secondary" type="button">Tạo prompt theo kịch bản</button>
       <textarea id="flow-output" aria-label="Prompt Google Flow" rows="5" readonly hidden></textarea>
       <a href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer">Mở Google Flow</a>
       <p>Trong Flow, chọn Image → Nano Banana 2.1 → 16:9. Tải từng ảnh xuống rồi lưu vào tập này.</p>
-      <label>Ảnh hoặc clip từ Flow <input id="flow-media" type="file" multiple accept="image/*,video/mp4,video/webm"></label>
-      <p>Đặt tên cảnh 01, 02, 03 theo thứ tự. Ảnh có hiệu ứng camera nhẹ, clip giữ chuyển động gốc và dùng giọng đọc ở bên dưới.</p>
+      </div>
+      <label><span id="scene-files-label">Ảnh hoặc clip từ Flow, clip từ Blender</span> <input id="flow-media" type="file" multiple accept="image/*,video/mp4,video/webm"></label>
+      <p>Đặt tên cảnh 01, 02, 03 theo thứ tự. Ảnh có hiệu ứng camera nhẹ. Với skill Blender, nhập clip MP4 hoặc WebM đã xuất từ Blender.</p>
       <div class="exchange">
         <button id="flow-save" class="secondary" type="button">Lưu cảnh cho tập này</button>
         <button id="flow-clear" class="quiet" type="button" hidden>Bỏ cảnh đã lưu</button>

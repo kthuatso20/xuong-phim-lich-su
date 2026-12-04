@@ -4,13 +4,14 @@ const workflowPresets = {
   default:{script:'research',voice:'auto',visual:'auto'},
   history:{script:'research',voice:'kokoro',visual:'brick'},
   krog:{script:'manual',voice:'kokoro',visual:'stick'},
-  flow:{script:'research',voice:'kokoro',visual:'flow'}
+  flow:{script:'research',voice:'kokoro',visual:'flow'},
+  blender:{script:'research',voice:'kokoro',visual:'blender'}
 };
 const workflowFields = {script:'scriptSkill',voice:'voiceSkill',visual:'visualSkill'};
 const workflowOptions = {
   script:{research:'Tìm nguồn lịch sử',manual:'Lời dẫn riêng'},
   voice:{auto:'Giọng theo cách dựng',kokoro:'Kokoro',mespeak:'meSpeak',file:'MP3 hoặc WAV'},
-  visual:{auto:'Hình theo cách dựng',brick:'Lắp ghép 3D',stick:'Người que 2D',flow:'Ảnh hoặc clip Flow'}
+  visual:{auto:'Hình theo cách dựng',brick:'Lắp ghép 3D',stick:'Người que 2D',flow:'Ảnh hoặc clip Flow',blender:'Clip từ Blender'}
 };
 
 function normalizeWorkflow(skills) {
@@ -53,4 +54,12 @@ function workflowGraphics(workflow,record) {
     const {createTopicGraphics}=await import('./topic-graphics.js');
     return createTopicGraphics(record());
   } : undefined;
+}
+
+function workflowNeedsMedia(workflow) {
+  return workflow.visual==='flow' || workflow.visual==='blender';
+}
+
+function isBlenderClip(file) {
+  return Boolean(file?.size) && /\.(?:mp4|webm)$/i.test(file.name || '');
 }

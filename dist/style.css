@@ -124,3 +124,5 @@ dialog a{color:var(--teal);font-size:.9rem}
 #channel-settings .channel-picker{margin-top:12px;max-width:360px}
 .channel-workflow-fields{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px;margin:4px 0}
 .channel-workflow-fields legend{font-size:.875rem;font-weight:700;padding:0 5px}
+#blender-example video{width:100%;margin-top:6px;border-radius:8px;background:#233330}
+#blender-example .exchange{flex-wrap:wrap;gap:9px}

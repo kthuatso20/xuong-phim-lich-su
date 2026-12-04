@@ -158,7 +158,7 @@ const studioProduction = (() => {
       if (!lines.length) throw new Error('Nhập ít nhất một câu lời dẫn.');
       if (options.requireVoice && !options.voice) throw new Error('Kênh dùng giọng từ tệp. Hãy chọn MP3 hoặc WAV trong phần Hình ảnh và giọng đọc.');
       const requiredMedia = options.requireMedia ? await options.media : undefined;
-      if (options.requireMedia && !requiredMedia?.length) throw new Error('Kênh dùng cảnh từ Google Flow. Hãy nhập hoặc lưu ảnh, clip cho tập này.');
+      if (options.requireMedia && !requiredMedia?.length) throw new Error(options.requireMedia);
       onStage(2);
       const voice = options.voice ? await audio.decodeAudioData(await options.voice.arrayBuffer()) : null;
       let buffers = [];
@@ -269,7 +269,12 @@ function openProduction(project,index) {
   const panel=$('production-panel');
   panel.hidden=index!==0;
   if (index!==0) return;
-  $('production-workflow-summary').textContent=workflowSummary(renderWorkflow(profileWorkflow(project.channelId),false));
+  const workflow=renderWorkflow(profileWorkflow(project.channelId),false);
+  const blender=workflow.visual==='blender';
+  $('production-workflow-summary').textContent=workflowSummary(workflow);
+  $('flow-prompt-controls').hidden=blender;
+  $('scene-files-label').textContent=blender ? 'Clip xuất từ Blender' : 'Ảnh hoặc clip từ Flow, clip từ Blender';
+  $('flow-media').accept=blender ? 'video/mp4,video/webm,.mp4,.webm' : 'image/*,video/mp4,video/webm';
   const input=$('production-script');
   if (input.dataset.project !== project.id) {
     $('flow-voice').value='';
@@ -307,7 +312,12 @@ document.addEventListener('DOMContentLoaded',() => {
   const run=$('production-run');
   $('flow-save').addEventListener('click',async () => {
     const id=currentProject, files=Array.from($('flow-media').files);
-    if (!files.length) {$('flow-library-status').textContent='Chọn ảnh hoặc clip đã tải từ Flow.';return;}
+    if (!files.length) {$('flow-library-status').textContent='Chọn ảnh hoặc clip trước khi lưu.';return;}
+    const project=projects.find(item=>item.id===id);
+    if (profileWorkflow(project?.channelId).visual==='blender' && !files.every(isBlenderClip)) {
+      $('flow-library-status').textContent='Skill Blender nhận clip MP4 hoặc WebM. Hãy xuất clip từ Blender trước.';
+      return;
+    }
     try {await studioProduction.saveScenes(id,files);await updateSceneLibrary(id);}
     catch {$('flow-library-status').textContent='Trình duyệt không lưu được các cảnh đã chọn.';}
   });
@@ -354,12 +364,20 @@ document.addEventListener('DOMContentLoaded',() => {
     let stage=2;
     try {
       const selected=Array.from($('flow-media').files);
-      const imported=workflow.visual==='auto' || workflow.visual==='flow';
+      const imported=workflow.visual==='auto' || workflowNeedsMedia(workflow);
       const media=imported ? Promise.resolve(selected.length ? selected : studioProduction.readScenes(id))
-        .then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[]) : undefined;
+        .then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[])
+        .then(files => {
+          if (workflow.visual==='blender' && !files.every(isBlenderClip)) throw new Error('Skill Blender nhận clip MP4 hoặc WebM. Hãy thay các tệp ảnh bằng clip đã xuất.');
+          return files;
+        }) : undefined;
+      media?.catch(()=>{});
       const voice=$('flow-voice').files[0];
       const blob=await studioProduction.render(script,next => {stage=next;setStage(next);},{
-        media,voice,requireMedia:workflow.visual==='flow',requireVoice:workflow.voice==='file',
+        media,voice,requireVoice:workflow.voice==='file',
+        requireMedia:workflowNeedsMedia(workflow) && (workflow.visual==='blender'
+          ? 'Hãy nhập hoặc lưu clip MP4/WebM đã xuất từ Blender trong bước Kịch bản.'
+          : 'Hãy nhập hoặc lưu ảnh, clip từ Google Flow cho tập này.'),
         narrate:workflowNarrator(workflow,message=>{
           if (currentProject===id && currentStep===0) $('production-state').textContent=message;
         }),
