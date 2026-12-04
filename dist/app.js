@@ -308,7 +308,11 @@ function openStep(project,index) {
   for (const key of ['status','progress','link','notes']) stepForm.elements[key].value = step[key];
   $('step-link').hidden = !step.link;
   $('step-link').href = step.link || '#';
-  const blenderVisual=index===3 && profileWorkflow(project.channelId).visual==='blender';
+  const visual=profileWorkflow(project.channelId).visual;
+  const blenderVisual=index===3 && visual==='blender';
+  const flowArchive=$('flow-archive');
+  flowArchive.hidden=index!==3 || !['auto','flow'].includes(visual);
+  flowArchive.open=false;
   const [slug,title,source] = blenderVisual
     ? ['blender','Blender · Chuyển động 3D','https://docs.blender.org/manual/en/latest/']
     : skillCatalog[index];
@@ -503,7 +507,7 @@ $('blender-use-example').addEventListener('click',async () => {
     const saved=await studioProduction.readScenes(id);
     if (saved?.length && !confirm('Thay cảnh đã lưu của tập bằng clip mẫu Blender?')) return;
     report('Đang tải clip mẫu…');
-    const response=await fetch('blender/hanoi-1995.mp4',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('blender/hanoi-1995.mp4?v=2',{signal:AbortSignal.timeout(15000)});
     if (!response.ok || !response.headers.get('Content-Type')?.startsWith('video/')) throw new Error('Không tải được clip mẫu.');
     const blob=await response.blob();
     if (!blob.size || !projects.some(item=>item.id===id)) return;

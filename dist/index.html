@@ -4,10 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Theo dõi từng bước sản xuất video lịch sử, từ kịch bản đến YouTube và Shorts.">
 <title>Xưởng phim Lịch Sử</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="channel-workflow.js?v=2" defer></script>
-<script src="production.js?v=4" defer></script>
-<script src="app.js?v=2" defer></script>
+<script src="production.js?v=5" defer></script>
+<script src="app.js?v=3" defer></script>
+<script src="flow-archive.js" defer></script>
 <script src="youtube.js" defer></script>
 <script src="topic.js?v=2" defer></script>
 <script src="skill-lab.js" defer></script>
@@ -138,13 +139,26 @@
   <a id="step-link" target="_blank" rel="noopener noreferrer" hidden>Mở đầu ra đã lưu</a>
   <label>Ghi chú<textarea name="notes" rows="3" maxlength="4000" placeholder="Việc còn lại hoặc thông tin cần kiểm tra"></textarea></label>
   <a id="flow-direct" href="https://flow.google.com/project/ef9a5bef-a55c-4305-bfb3-07db0158d23e" target="_blank" rel="noopener noreferrer" hidden>Mở Google Flow · Nano Banana 2.1</a>
+  <details id="flow-archive" class="skill-panel" hidden>
+    <summary>Nhập ảnh từ Flow (.zip)</summary>
+    <p>Tại Google Takeout, chỉ chọn Google Flow và tải bản xuất ZIP. Chọn tệp đó ở đây rồi đánh dấu ảnh theo thứ tự cảnh.</p>
+    <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Mở Google Takeout</a>
+    <label>Tệp ZIP ảnh Flow <input id="flow-archive-file" type="file" accept=".zip,application/zip"></label>
+    <div id="flow-archive-gallery" class="flow-archive-gallery" hidden></div>
+    <div id="flow-archive-actions" class="exchange" hidden>
+      <button id="flow-archive-prev" class="secondary" type="button">Ảnh trước</button>
+      <button id="flow-archive-next" class="secondary" type="button">Ảnh tiếp</button>
+      <button id="flow-archive-save" class="primary" type="button" disabled>Lưu ảnh vào tập</button>
+    </div>
+    <p id="flow-archive-status" role="status"></p>
+  </details>
   <details id="blender-example" class="skill-panel" hidden>
     <summary>Blender · Cảnh mẫu Hà Nội 1995</summary>
     <p>Hai nhân vật lắp ghép chuyển động trong một cảnh 3D tái hiện. Dùng tệp mẫu để chỉnh nhân vật và camera trong Blender, rồi xuất clip MP4 để ghép với lời dẫn trong Xưởng phim.</p>
-    <video id="blender-example-player" src="blender/hanoi-1995.mp4" poster="blender/hanoi-1995.jpg" controls playsinline preload="none" aria-label="Cảnh minh họa Blender Hà Nội 1995"></video>
+    <video id="blender-example-player" src="blender/hanoi-1995.mp4?v=2" poster="blender/hanoi-1995.jpg?v=2" controls playsinline preload="none" aria-label="Cảnh minh họa Blender Hà Nội 1995"></video>
     <div class="exchange">
-      <a class="quiet" href="blender/hanoi-1995.blend" download>Tải tệp Blender</a>
-      <a class="quiet" href="blender/hanoi-1995.mp4" download>Tải clip MP4</a>
+      <a class="quiet" href="blender/hanoi-1995.blend?v=2" download>Tải tệp Blender</a>
+      <a class="quiet" href="blender/hanoi-1995.mp4?v=2" download>Tải clip MP4</a>
       <button id="blender-use-example" type="button" class="secondary">Lưu clip mẫu vào tập</button>
     </div>
     <p id="blender-example-status" role="status"></p>

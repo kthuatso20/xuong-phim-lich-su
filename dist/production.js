@@ -188,8 +188,15 @@ const studioProduction = (() => {
         return item;
       });
       const canvas = document.createElement('canvas');
-      canvas.width=960;canvas.height=540;
+      const sourceScale=Math.max(1,...visuals.map(({media,clip})=>Math.min(
+        (clip ? media.videoWidth : media.naturalWidth)/960,
+        (clip ? media.videoHeight : media.naturalHeight)/540
+      )));
+      const renderScale=sourceScale>=2 ? 2 : sourceScale>=4/3 ? 4/3 : 1;
+      canvas.width=960*renderScale;
+      canvas.height=540*renderScale;
       const ctx=canvas.getContext('2d');
+      ctx.scale(renderScale,renderScale);
       function drawScene(t,index) {
         if (graphics) {
           graphics.draw(ctx,t,index,duration);
@@ -201,7 +208,7 @@ const studioProduction = (() => {
       stream = canvas.captureStream(24);
       const output=audio.createMediaStreamDestination();
       output.stream.getTracks().forEach(track => stream.addTrack(track));
-      recorder = new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});
+      recorder = new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.round(2200000*renderScale**1.4)});
       const parts=[];
       const encoded = new Promise((resolve,reject) => {
         recorder.ondataavailable = ({data}) => {if (data.size) parts.push(data);};

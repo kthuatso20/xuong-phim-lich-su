@@ -126,3 +126,8 @@ dialog a{color:var(--teal);font-size:.9rem}
 .channel-workflow-fields legend{font-size:.875rem;font-weight:700;padding:0 5px}
 #blender-example video{width:100%;margin-top:6px;border-radius:8px;background:#233330}
 #blender-example .exchange{flex-wrap:wrap;gap:9px}
+.flow-archive-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:.75rem 0}
+.flow-archive-gallery label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px;margin:0;padding:5px;border:1px solid #d3e3dd;border-radius:6px;min-width:0}
+.flow-archive-gallery img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#edf3ef;border-radius:4px;grid-column:1 / -1}
+.flow-archive-gallery span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flow-archive-actions{flex-wrap:wrap}
