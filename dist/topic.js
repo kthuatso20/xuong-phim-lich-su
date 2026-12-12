@@ -2,6 +2,18 @@
 
 const topicExamples = [
   {
+    match:/^(?:(?:chien dich |tran |ha noi )?dien bien phu tren khong|(?:operation )?linebacker (?:ii|2)|christmas bombings?)(?:[ ,–-]+(?:thang 12[ \/-]+)?1972)?[.!?]?$/i,
+    title:'Operation Linebacker II · December 1972',
+    credit:'Operation Linebacker II · historical overview',
+    source:'https://en.wikipedia.org/wiki/Operation_Linebacker_II',
+    script:[
+      'In December 1972, families in Hanoi spent long nights in shelters as air raid sirens sounded.',
+      'From December 18 to 29, the United States carried out an air campaign over North Vietnam, including Hanoi and Haiphong.',
+      'In Vietnam, these twelve days are remembered as Dien Bien Phu in the Air.',
+      'The Paris Peace Accords were signed the following January.'
+    ].join('\n')
+  },
+  {
     match:/^(?:the )?(?:berlin airlift|cau khong van berlin)(?: 1948| 1948[–-]1949)?$/i,
     title:'The Berlin Airlift',
     credit:'U.S. DEPARTMENT OF STATE',

@@ -3,7 +3,7 @@
  const row=get('inbox-receive')?.querySelector('.inbox-actions');
  if(!row)return;
  const btn=document.createElement('button'),note=document.createElement('p');
- btn.type='button';btn.className='primary';btn.textContent='Chạy 3 ảnh trong Flow';
+ btn.type='button';btn.className='primary';btn.textContent='Chạy 3 ảnh trong Flow · 0.2';
  note.setAttribute('role','status');row.prepend(btn);row.after(note);
  const prompts=()=>Array.from(get('inbox-scenes').querySelectorAll('textarea'),t=>t.value);
  let busy=false;
