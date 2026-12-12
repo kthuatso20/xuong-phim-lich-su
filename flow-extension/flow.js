@@ -47,19 +47,27 @@
  }
  async function handle(m){
    ensure();
+   if(m.action==='ready')return {ok:all('textarea,[contenteditable="true"]').length>0};
    if(m.action==='submit'){
      if(m.index===0){
-       if(job?.pending&&Date.now()-job.start<190000)throw Error('Flow còn đang xử lý một lượt trước.');
-       if(!confirm('Kiểm tra Flow trước khi chạy. Chọn Image / Hình ảnh, đúng tỷ lệ '+m.ratio+', x1, miễn phí 0 credit. Dừng các lượt tạo khác. Chỉ bấm OK nếu đã kiểm tra và đồng ý gửi 3 lượt tự động.'))throw Error('Đã hủy.');
-       job={id:m.id,next:0,seen:new Set(),pending:false};
+       if(job?.pending&&Date.now()-job.start<310000)throw Error('Flow còn đang xử lý một lượt trước.');
+       if(!Number.isInteger(m.total)||m.total<3||m.total>12)throw Error('Số cảnh không hợp lệ.');
+       job={total:m.total,id:m.id,next:0,seen:new Set(),pending:false};
      }
-     if(!job||job.id!==m.id||job.next!==m.index||job.pending||m.index>2)throw Error('Sai thứ tự cảnh.');
+     if(!job||job.id!==m.id||job.next!==m.index||job.pending||m.index>=job.total)throw Error('Sai thứ tự cảnh.');
      const controls=all('button,[role="combobox"],[role="tab"][aria-selected="true"]').map(label).join(' ');
      if(!/nano banana|\bimages?\b|hình ảnh|tạo ảnh/i.test(controls)||/\b[1-9]\d*\s*(?:AI )?(?:credits?|tín dụng)\b/i.test(controls))throw Error('Không xác nhận được chế độ ảnh miễn phí. Chưa gửi prompt.');
-     const fields=all('textarea,[contenteditable="true"]').filter(el=>!el.disabled&&!el.readOnly);
+     const fields=all('textarea,[contenteditable="true"]').filter(el=>!el.disabled&&!el.readOnly&&!el.parentElement?.closest?.('[contenteditable="true"]'));
      if(fields.length!==1)throw Error('Không xác định được ô nhập trong Flow.');
      const field=fields[0], read=()=>clean(field.value??field.innerText);
      const prompt=clean(m.prompt);
+     if(job.previous && read()===job.previous && read()!==prompt){
+       field.focus();
+       if(field.tagName==='TEXTAREA'){
+         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'');
+         field.dispatchEvent(new Event('input',{bubbles:true}));
+       }else {document.execCommand('selectAll');document.execCommand('delete');}
+     }
      if(read() && read()!==prompt)throw Error('Ô prompt đang có nội dung khác. Không ghi đè.');
      if(!read()){
        field.focus();
@@ -77,30 +85,46 @@
      }
      if(read()!==prompt)throw Error('Flow chưa tiếp nhận đúng prompt.');
      for(const img of all('img'))job.seen.add(source(img));
-     Object.assign(job,{pending:true,start:Date.now(),candidate:''});
+     Object.assign(job,{pending:true,previous:prompt,start:Date.now(),candidate:''});
      if(button){
        button.click();
        await new Promise(resolve=>setTimeout(resolve,2200));
      }
      if(!button || (read()===prompt && field.isConnected && !button.disabled && button.getAttribute('aria-disabled')!=='true' && !images().some(i=>!job.seen.has(source(i))))) {
-       hint('Cảnh '+(m.index+1)+'/3 · Nếu Flow chưa bắt đầu tạo, bấm mũi tên trắng bên phải ô nhập một lần. Tiện ích đang chờ ảnh, không bấm chạy lại.');
+       hint('Cảnh '+(m.index+1)+'/'+job.total+' · Nếu Flow chưa bắt đầu tạo, bấm mũi tên trắng bên phải ô nhập một lần. Tiện ích đang chờ ảnh, không bấm chạy lại.');
      }
      return {ok:true};
    }
    if(m.action!=='poll'||job?.id!==m.id||!job.pending||m.index!==job.next)throw Error('Không còn lượt tạo đang chờ.');
-   const fresh=images().filter(i=>!job.seen.has(source(i)));
+   const fresh=[...new Map(images().filter(i=>!job.seen.has(source(i))).map(i=>[source(i),i])).values()];
    if(!fresh.length)return {wait:true};
-   if(fresh.length!==1)throw Error('Có nhiều ảnh mới, không thể xác định đúng cảnh.');
+   if(fresh.length>1){
+     const set=fresh.map(source).sort().join('\n');
+     if(job.candidate!==set){job.candidate=set;return {wait:true};}
+     fresh.forEach(img=>job.seen.add(source(img)));
+     job.pending=false;job.next++;
+     return {missing:true};
+   }
    const img=fresh[0];
    if(job.candidate!==source(img)){job.candidate=source(img);return {wait:true};}
-   const canvas=document.createElement('canvas');
-   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
-   if(canvas.width*canvas.height>16000000)throw Error('Ảnh quá lớn để chuyển trực tiếp.');
-   canvas.getContext('2d').drawImage(img,0,0);
+   const url=source(img);
+   const encode=picture=>{
+     if(picture.naturalWidth*picture.naturalHeight>16000000)return null;
+     const canvas=document.createElement('canvas');
+     canvas.width=picture.naturalWidth;canvas.height=picture.naturalHeight;
+     canvas.getContext('2d').drawImage(picture,0,0);
+     return canvas.toDataURL('image/png');
+   };
    let image;
-   try{image=canvas.toDataURL('image/png');}catch{throw Error('Trình duyệt không cho đọc ảnh này. Hãy tải ảnh thủ công từ Flow.');}
-   job.seen.add(source(img));job.pending=false;job.next++;
-   return {image};
+   try{image=encode(img);}catch{
+     try{
+       const copy=new Image();copy.crossOrigin='anonymous';copy.src=url;
+       await Promise.race([copy.decode(),new Promise((_,reject)=>setTimeout(reject,10000))]);
+       image=encode(copy);
+     }catch{}
+   }
+   job.seen.add(url);job.pending=false;job.next++;
+   return image?{image}:{missing:true};
  }
  chrome.runtime.onMessage.addListener((m,sender,reply)=>{
    if(sender.id!==chrome.runtime.id)return;

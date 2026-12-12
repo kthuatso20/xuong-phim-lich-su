@@ -1,7 +1,7 @@
 {
- "manifest_version":3, "version":"0.2.0",
+ "manifest_version":3, "version":"0.3.0",
  "name":"Xưởng phim · Google Flow (thử nghiệm)",
- "description":"Gửi ba mô tả từ Xưởng phim sang dự án Flow đã chọn và chuyển ảnh về tab gốc.",
+ "description":"Gửi 3–12 mô tả từ Xưởng phim sang dự án Flow đã chọn và chuyển ảnh về tab gốc.",
  "permissions":["storage"],
  "host_permissions":["https://flow.google.com/*","https://labs.google/*","https://lich-su-studio-workflow.tinklingpath10.chatgpt.site/*"],
  "background":{"service_worker":"relay.js"},

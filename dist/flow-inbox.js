@@ -1,14 +1,14 @@
 'use strict';
 
 const flowInbox=(()=>{
-  const tools=()=>import('./flow-pack.mjs?v=2');
+  const tools=()=>import('./flow-pack.mjs?v=3');
   const panel=$('inbox'), status=$('inbox-status'), picker=$('inbox-input');
   const ready=$('inbox-saved'), intake=$('inbox-receive'), stop=$('inbox-stop');
   const folder=$('inbox-folder'), choose=$('inbox-files'), pair=$('inbox-pair');
   const current=s=>projects.find(p=>p.id===s.id);
   let session;
   const supported=typeof window.showDirectoryPicker==='function' && window.top===window;
-  const labels=['','','Đang tạo giọng đọc…','Đang mở 3 ảnh trong ZIP…','Đang ghép ảnh, giọng và phụ đề…','Đang kiểm tra video…','Đã dựng xong.'];
+  const labels=['','','Đang tạo giọng đọc…','Đang mở bộ ảnh trong ZIP…','Đang ghép ảnh, giọng và phụ đề…','Đang kiểm tra video…','Đã dựng xong.'];
   function note(s,text) { if (session===s) status.textContent=text; }
   function lock(s,mode) {
     if (session!==s) return;
@@ -18,7 +18,7 @@ const flowInbox=(()=>{
     const locked=busy || waiting;
     productionJob=locked ? s.id : undefined;
     topicRun.disabled=locked;
-    for (const key of ['topic-format','inbox-aspect','inbox-style','topic-input','direct-pair']) $(key).disabled=locked;
+    for (const key of ['topic-format','inbox-count','inbox-aspect','inbox-style','topic-input','direct-pair']) $(key).disabled=locked;
     if (currentStep===0) $('production-run').disabled=locked;
     stop.disabled=busy;
     stop.textContent=waiting ? 'Dừng chờ' : 'Đóng';
@@ -29,7 +29,7 @@ const flowInbox=(()=>{
     $('inbox-again').hidden=$('inbox-other').hidden=waiting;
     folder.disabled=choose.disabled=false;
     folder.hidden=!supported;
-    if (!supported) $('inbox-tip').textContent='Để theo dõi thư mục, mở trực tiếp trang bằng Chrome hoặc Edge trên máy tính. Tại đây bạn có thể chọn 3 ảnh hoặc tệp ZIP để tự dựng.';
+    if (!supported) $('inbox-tip').textContent='Để theo dõi thư mục, mở trực tiếp trang bằng Chrome hoặc Edge trên máy tính. Tại đây bạn có thể chọn bộ ảnh hoặc tệp ZIP để tự dựng.';
   }
   function endWatch(s) {
     clearTimeout(s.timer);
@@ -66,7 +66,7 @@ const flowInbox=(()=>{
       project.flowStyle==='brick'?'Lắp ghép 3D':project.direct?'Đồ họa bản đồ':'Tài liệu điện ảnh'].join(' · ');
     $('inbox-other').textContent=project.short?'Dựng thêm bản ngang 16:9':'Dựng thêm Shorts 30 giây';
     $('inbox-scenes').replaceChildren(...s.cards.map(({text,prompt},i)=>{
-      const card=el('li'), title=el('strong','','Cảnh 0'+(i+1)),img=el('img');
+      const card=el('li'), title=el('strong','','Cảnh '+String(i+1).padStart(2,'0')),img=el('img');
       img.alt=title.textContent;
       img.hidden=true;
       const details=el('details'), field=el('textarea');
@@ -128,7 +128,7 @@ const flowInbox=(()=>{
     $('topic-youtube').hidden=false;
   }
   function renderOptions(project,files,progress) {
-    if (files?.length!==3) throw new Error('Mở bộ ảnh ở dòng tập để tạo hoặc nhập đủ 3 ảnh.');
+    if (files?.length!==(project.flowCount||3)) throw new Error('Mở bộ ảnh ở dòng tập để tạo hoặc nhập đủ ảnh.');
     const voice=profileWorkflow(project.channelId).voice==='mespeak'?'mespeak':'kokoro';
     return {
       narrate:workflowNarrator({voice},progress),
@@ -153,7 +153,7 @@ const flowInbox=(()=>{
       const blob=await studioProduction.render(script,index=>setStage(s,index),options);
       await studioProduction.save(s.id,blob);
       setStage(s,6);
-      note(s,'Đã dựng video từ 3 ảnh. Tệp ZIP và bản dựng được lưu trong trình duyệt.');
+      note(s,'Đã dựng video từ '+s.cards.length+' ảnh. Tệp ZIP và bản dựng được lưu trong trình duyệt.');
       result(project);
       return true;
     } catch (error) {
@@ -188,7 +188,7 @@ const flowInbox=(()=>{
       await receive(s,result.files,result.origin,both);
     } catch(error) {
       lock(s,'waiting');
-      note(s,'Chưa tạo được ảnh. '+error.message+' Thử lại hoặc chọn 3 ảnh có sẵn.');
+      note(s,'Chưa tạo được ảnh. '+error.message+' Thử lại hoặc chọn bộ ảnh có sẵn.');
     }
   }
   $('inbox-now').addEventListener('click',()=>void directScenes(session,pair.checked));
@@ -224,7 +224,7 @@ const flowInbox=(()=>{
       try {
         const api=await tools();
         if (!active()) return;
-        const files=await api.folderFiles(handle);
+        const files=await api.folderFiles(handle,s.cards.length);
         if (!active()) return;
         const zipped=files.length===1 && /\.zip$/i.test(files[0].name);
         if (first && files.length && !confirm('Thư mục “'+handle.name+'” đã có '+files.length+' tệp. Dùng tệp có sẵn cho tập này?')) {
@@ -234,13 +234,13 @@ const flowInbox=(()=>{
         }
         first=false;
         const key=api.snapshot(files);
-        if ((zipped || files.length===3) && files.every(f=>f.size) && key===previous) {
+        if ((zipped || files.length===s.cards.length) && files.every(f=>f.size) && key===previous) {
           await receive(s,files);
           return;
         }
         previous=key;
-        note(s,zipped ? 'Đang đợi ZIP tải xong…' : 'Thư mục “'+handle.name+'” · '+files.length+'/3 ảnh. '+
-          (files.length===3?'Đang đợi các tệp tải xong…':'Đang chờ ảnh tiếp theo từ Flow…'));
+        note(s,zipped ? 'Đang đợi ZIP tải xong…' : 'Thư mục “'+handle.name+'” · '+files.length+'/'+s.cards.length+' ảnh. '+
+          (files.length===s.cards.length?'Đang đợi các tệp tải xong…':'Đang chờ ảnh tiếp theo từ Flow…'));
         s.timer=setTimeout(poll,2000);
       } catch(error) {
         if (!active()) return;
@@ -281,6 +281,8 @@ const flowInbox=(()=>{
     $('topic-format').value=project.direct ? 'direct' : 'flow';
     if (!$('topic-input').value.trim()) $('topic-input').value=project.title;
     $('inbox-style').value=project.flowStyle;
+    $('inbox-count').value=String(project.flowCount||3);
+    $('inbox-now').hidden=project.flowCount>3;
     $('inbox-aspect').value=project.short?'portrait':'wide';
     topicWorkflowControls();
     void showShortAvailability();
@@ -305,11 +307,11 @@ const flowInbox=(()=>{
         origin(s,data.origin);
         if (project.steps[5].status==='done') result(project);
         lock(s,'saved');
-        note(s,'Đã lưu 3 ảnh trong tệp ZIP của tập.');
+        note(s,'Đã lưu '+s.cards.length+' ảnh trong tệp ZIP của tập.');
       } else {
         lock(s,'waiting');
         if (auto) await directScenes(s,both);
-        else note(s,'Đang chờ 3 ảnh. Chọn tạo ngay, chọn thư mục riêng hoặc chọn tệp đã có.');
+        else note(s,'Đang chờ '+s.cards.length+' ảnh. Dùng tiện ích Flow, chọn thư mục hoặc chọn tệp.');
       }
     } catch(error) {
       lock(s,'waiting');
@@ -320,14 +322,14 @@ const flowInbox=(()=>{
       } else note(s,'Không đọc được bộ ảnh đã lưu. Chọn lại tệp để tiếp tục.');
     }
   }
-  function makeProject(record,channelId,short,style) {
+  function makeProject(record,channelId,short,style,count=3) {
     const p=emptyProject(crypto.randomUUID(),record.title.slice(0,120),1,'Tiếng Anh','');
     p.channelId=channelId;
-    p.flowStyle=style;
+    p.flowStyle=style;p.flowCount=count;
     if (short) Object.assign(p,{short:true,shortStyle:'flow'});
     Object.assign(p.steps[0],{script:record.script,link:record.source||'',notes:record.credit || '',status:'done',progress:100});
     p.steps[1].notes='Nên kiểm tra nội dung và nguồn trước khi đăng.';
-    Object.assign(p.steps[3],{status:'queued',notes:'Google Flow · 3 ảnh · '+(short?'9:16':'16:9')});
+    Object.assign(p.steps[3],{status:'queued',notes:'Google Flow · '+count+' ảnh · '+(short?'9:16':'16:9')});
     return p;
   }
   async function create(topic,channelId,direct=false) {
@@ -335,16 +337,17 @@ const flowInbox=(()=>{
     dismiss();
     const short=$('inbox-aspect').value==='portrait';
     const style=$('inbox-style').value;
+    const count=direct?3:Number($('inbox-count').value)||3;
     const both=direct && $('direct-pair').checked;
     topicOutput.hidden=true;
     topicState.hidden=false;
-    topicState.textContent='Đang tìm nguồn và soạn 3 cảnh…';
+    topicState.textContent='Đang tìm nguồn và soạn '+count+' cảnh…';
     productionJob='flow-research';
     topicRun.disabled=true;
     let project;
     try {
       const record=await researchTopic(topic);
-      project=makeProject(short?shortRecord(record):record,channelId,short,style);
+      project=makeProject(short?shortRecord(record):record,channelId,short,style,count);
       if (direct) {
         project.direct=true;
         project.steps[3].notes='Xưởng phim · Tạo hình trực tiếp';
@@ -373,7 +376,7 @@ const flowInbox=(()=>{
   $('inbox-replace').addEventListener('click',()=>{
     const s=session;
     if (!s || productionJob) return;
-    if (!confirm('Khi nhận đủ 3 ảnh mới, Xưởng phim sẽ thay bộ ảnh và dựng lại tập này. Tiếp tục?')) return;
+    if (!confirm('Khi nhận đủ ảnh mới, Xưởng phim sẽ thay bộ ảnh và dựng lại tập này. Tiếp tục?')) return;
     lock(s,'waiting');
     note(s,'Ảnh cũ vẫn được lưu đến khi nhận đủ bộ mới. Chọn thư mục hoặc tệp thay thế.');
   });
@@ -390,7 +393,7 @@ const flowInbox=(()=>{
     const original=current(s);
     try {
       const record={title:original.title,script:original.steps[0].script,source:original.steps[0].link,credit:original.steps[0].notes};
-      const copy=makeProject(original.short?record:shortRecord(record),original.channelId,!original.short,original.flowStyle);
+      const copy=makeProject(original.short?record:shortRecord(record),original.channelId,!original.short,original.flowStyle,original.flowCount||3);
       if (original.direct) {
         copy.direct=true;
         copy.steps[3].notes=s.origin || 'Dùng lại ảnh từ bản dựng trước.';

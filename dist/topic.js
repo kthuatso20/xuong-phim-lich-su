@@ -167,6 +167,8 @@ async function showShortAvailability() {
     setup:'Chưa cấu hình khóa OpenAI API. Bạn có thể chạy ngay bằng Đồ họa lịch sử hoặc Nhân vật lắp ghép 3D.'
   })[state] || 'Chưa xác nhận được kết nối OpenAI.';
 }
+$('inbox-count').addEventListener('change',topicWorkflowControls);
+document.addEventListener('flow-extension-ready',topicWorkflowControls);
 function topicWorkflowControls() {
   const selected=profileWorkflow(activeChannel);
   const short=isShort();
@@ -176,6 +178,7 @@ function topicWorkflowControls() {
   $('direct-options').hidden=!direct;
   $('inbox-documentary').textContent=direct ? 'Đồ họa bản đồ' : 'Tài liệu điện ảnh';
   $('inbox-aspect-label').hidden=$('inbox-style-label').hidden=!inbox;
+  $('inbox-count-label').hidden=!inbox||direct;
   if (inbox) {
     $('topic-input-label').textContent='Chủ đề lịch sử';
     $('topic-input').placeholder=direct ? 'Ví dụ: The Berlin Airlift' : 'Ví dụ: Hà Nội 1995';
@@ -184,8 +187,10 @@ function topicWorkflowControls() {
       $('topic-workflow-summary').textContent='Tự soạn lời dẫn tiếng Anh, chuẩn bị 3 ảnh và dựng video có phụ đề. Dùng thư viện minh họa, cảnh 3D hoặc bản đồ trên máy. Giữ tab mở khi dựng.';
       return;
     }
-    topicRun.textContent='Chuẩn bị 3 cảnh';
-    $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và 3 prompt. Bạn tạo ảnh trong Google Flow. Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
+    const n=$('inbox-count').value||3;
+    const auto=topicRun.dataset.flowAuto==='yes';
+    topicRun.textContent=auto?'Tạo '+n+' ảnh trong Flow và dựng':'Chuẩn bị '+n+' cảnh';
+    $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và '+n+' prompt. '+(auto?'Chọn trước Hình ảnh ×1 và kiểm tra chi phí trong Flow. Bấm tạo sẽ gửi lần lượt, không hỏi lại.':'Dùng tiện ích Chrome 0.3 để gửi tự động.')+' Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
     return;
   }
   if (short) {
@@ -240,7 +245,8 @@ topicForm.addEventListener('submit',async event=>{
     return;
   }
   if (['flow','direct'].includes($('topic-format').value)) {
-    await flowInbox.create(topic,activeChannel,$('topic-format').value==='direct');
+    try {await flowInbox.create(topic,activeChannel,$('topic-format').value==='direct');}
+    finally {document.dispatchEvent(new Event('flow-prepared'));}
     return;
   }
   flowInbox.dismiss();

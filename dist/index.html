@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="style.css?v=6">
 <script src="channel-workflow.js?v=2" defer></script>
 <script src="short-workflow.js?v=2" defer></script>
-<script src="production.js?v=8" defer></script>
-<script src="app.js?v=6" defer></script>
+<script src="production.js?v=9" defer></script>
+<script src="app.js?v=7" defer></script>
 <script src="flow-archive.js" defer></script>
 <script src="youtube.js" defer></script>
-<script src="topic.js?v=6" defer></script>
-<script src="flow-inbox.js?v=2" defer></script>
+<script src="topic.js?v=7" defer></script>
+<script src="flow-inbox.js?v=3" defer></script>
 <script src="skill-lab.js" defer></script>
 </head>
 <body>
@@ -54,6 +54,7 @@
           <option value="short">Shorts 30 giây · 9:16</option>
           <option value="flow">Google Flow · Thư mục ảnh</option>
         </select></label>
+        <label id="inbox-count-label" hidden>Số ảnh trong Flow<select id="inbox-count"><option value="3">3 ảnh</option><option value="4">4 ảnh</option><option value="5">5 ảnh</option><option value="6">6 ảnh</option><option value="7">7 ảnh</option><option value="8">8 ảnh</option><option value="9">9 ảnh</option><option value="10">10 ảnh</option><option value="11">11 ảnh</option><option value="12">12 ảnh</option></select></label>
         <label id="inbox-aspect-label" hidden>Khung hình<select id="inbox-aspect">
           <option value="portrait">Shorts 30 giây · 9:16</option>
           <option value="wide">Video ngang · 16:9</option>
@@ -91,16 +92,16 @@
         </div>
         <details class="inbox-guide">
           <summary>Kết nối Google Flow tự động · Thử nghiệm</summary>
-          <p><a href="xuong-phim-flow-0.2.zip" download>Tải tiện ích Chrome 0.2</a>. Giải nén, vào chrome://extensions, bật Chế độ dành cho nhà phát triển, chọn Tải tiện ích đã giải nén rồi chọn thư mục có manifest.json.</p>
-          <p>Tải lại Xưởng phim và tab dự án Flow. Trong Flow chọn Hình ảnh, x1, đúng tỷ lệ và kiểm tra chi phí. Quay lại đây, bấm Chạy 3 ảnh trong Flow. Đừng bật Theo dõi thư mục cùng lúc.</p>
-          <p>Tiện ích gửi 3 prompt sang dự án Flow đã liên kết, đọc ảnh hiển thị và trả về tập này. Chỉ xác nhận khi Flow báo miễn phí. Giữ hai tab mở. Nếu không nhận được ảnh, kiểm tra kết quả trong Flow trước khi chạy lại. Có thể dùng Chọn ảnh hoặc ZIP để nhập thủ công.</p>
+          <p><a href="xuong-phim-flow-0.3.zip" download>Tải tiện ích Chrome 0.3</a>. Giải nén, vào chrome://extensions, bật Chế độ dành cho nhà phát triển, chọn Tải tiện ích đã giải nén rồi chọn thư mục có manifest.json.</p>
+          <p>Tải lại Xưởng phim và tab dự án Flow. Trong Flow chọn Hình ảnh, x1, đúng tỷ lệ và kiểm tra chi phí. Quay lại đây, bấm Tạo ảnh trong Flow. Đừng bật Theo dõi thư mục cùng lúc.</p>
+          <p>Tiện ích gửi từng prompt sang dự án Flow đã liên kết, đọc ảnh hiển thị và trả về tập này. Kiểm tra chi phí trước khi chạy. Tiện ích không hỏi lại từng cảnh. Giữ hai tab mở. Nếu không nhận được ảnh, kiểm tra kết quả trong Flow trước khi chạy lại. Có thể dùng Chọn ảnh hoặc ZIP để nhập thủ công.</p>
         </details>
         <label class="inbox-pair"><input type="checkbox" id="inbox-pair"> Dựng cả Shorts 9:16 và video ngang 16:9 từ cùng bộ ảnh</label>
-        <p id="inbox-tip">Chọn tạo ngay để Xưởng phim tự chuẩn bị hình. Nếu dùng Flow, hãy chọn thư mục riêng rồi tải lần lượt 3 ảnh vào đó.</p>
+        <p id="inbox-tip">Chọn tạo ngay để Xưởng phim tự chuẩn bị hình. Nếu dùng Flow, hãy chọn thư mục riêng rồi tải lần lượt các ảnh vào đó.</p>
         <details class="inbox-guide"><summary>Cách lưu đúng thư mục và thứ tự</summary>
           <p>Trên Chrome máy tính, vào Cài đặt › Tệp đã tải xuống. Bật hỏi vị trí lưu hoặc đổi vị trí tải sang thư mục trống của tập. Chọn thư mục này trong Xưởng phim. Giữ tab mở.</p>
-          <p>Trong Flow, chọn chế độ tạo ảnh và đúng tỷ lệ. Dán từng prompt bên dưới rồi tải một ảnh cho mỗi cảnh. Với ảnh mới, giữ tên gốc và tải lần lượt. Nếu ảnh có sẵn, đặt tên 01, 02, 03. Dùng JPG, PNG hoặc WebP, tối đa 24 MB mỗi ảnh.</p>
-          <p>Chỉ thư mục đã chọn được đọc, không quét thư mục con. Bạn có thể chọn cả 3 ảnh hoặc một tệp ZIP chứa 3 ảnh. Thư mục cũng nhận một ZIP riêng thay cho ba ảnh rời. Ảnh và video lưu trong trình duyệt trên máy này.</p>
+          <p>Trong Flow, chọn chế độ tạo ảnh và đúng tỷ lệ. Dán từng prompt bên dưới rồi tải một ảnh cho mỗi cảnh. Với ảnh mới, giữ tên gốc và tải lần lượt. Nếu ảnh có sẵn, đặt tên 01, 02, 03… theo thứ tự. Dùng JPG, PNG hoặc WebP, tối đa 24 MB mỗi ảnh.</p>
+          <p>Chỉ thư mục đã chọn được đọc, không quét thư mục con. Bạn có thể chọn đủ ảnh hoặc một tệp ZIP chứa bộ ảnh. Thư mục cũng nhận một ZIP riêng thay cho các ảnh rời. Ảnh và video lưu trong trình duyệt trên máy này.</p>
         </details>
       </div>
       <p id="inbox-origin" hidden></p>

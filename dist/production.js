@@ -200,7 +200,7 @@ const studioProduction = (() => {
       const storyParts=options.sceneParts;
       const byLine=[];
       let lines=chunks(narration);
-      if (storyParts?.length && storyParts.join(' ').replace(/\s+/g,' ').trim()===narration.replace(/\s+/g,' ').trim()) {
+      if (storyParts?.length===3 && storyParts.join(' ').replace(/\s+/g,' ').trim()===narration.replace(/\s+/g,' ').trim()) {
         lines=storyParts.flatMap((part,scene)=>chunks(part).map(line=>{byLine.push(scene);return line;}));
       }
       if (!lines.length) throw new Error('Nhập ít nhất một câu lời dẫn.');
@@ -353,7 +353,7 @@ function openProduction(project,index) {
   const style=normalizedShortStyle(project.shortStyle);
   $('production-workflow-summary').textContent=project.short ? 'Shorts 30 giây · '+shortVisualStyles[style] +
     (usesOpenAI(style) ? ' · Chạy lại sẽ tạo 3 ảnh, tính phí API.' : '') : workflowSummary(workflow);
-  if (project.flowStyle) $('production-workflow-summary').textContent=(project.direct?'Xưởng phim':'Google Flow')+' · 3 ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
+  if (project.flowStyle) $('production-workflow-summary').textContent=(project.direct?'Xưởng phim':'Google Flow')+' · '+(project.flowCount||3)+' ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
   $('flow-settings').hidden=!!(project.short || project.flowStyle);
   $('flow-prompt-controls').hidden=blender;
   $('scene-files-label').textContent=blender ? 'Clip xuất từ Blender' : 'Ảnh hoặc clip từ Flow, clip từ Blender';
@@ -457,7 +457,7 @@ document.addEventListener('DOMContentLoaded',() => {
       let options;
       if (project.flowStyle) {
         options=flowInbox.renderOptions(project,await studioProduction.readScenes(id),progress);
-        const {storyboard}=await import('./flow-pack.mjs');
+        const {storyboard}=await import('./flow-pack.mjs?v=3');
         options.sceneParts=storyboard({...project,steps:[{script}]}).map(card=>card.text);
       } else if (project.short) {
         const style=normalizedShortStyle(project.shortStyle);
