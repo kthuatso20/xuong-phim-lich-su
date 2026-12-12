@@ -104,7 +104,7 @@ function normalize(project) {
     const percent = Number.isInteger(step.progress) ? Math.max(0,Math.min(99,step.progress)) : 0;
     return {status:step.status, progress:percentFor(step.status,percent), notes:typeof step.notes === 'string' ? step.notes.slice(0,4000) : '',link:webUrl(step.link),skillUrl:githubUrl(step.skillUrl),script:typeof step.script === 'string' ? step.script.slice(0,12000) : ''};
   });
-  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',steps};
+  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
 }
 function progressFor(project) {
   return Math.floor(project.steps.reduce((total,step) => total + step.progress,0)/stages.length);
@@ -187,7 +187,7 @@ function renderProject(project) {
     cover.src = project.cover;
   }
   const title = el('div');
-  title.append(el('h3','',project.title),el('p','',project.minutes + ' phút · ' + project.language));
+  title.append(el('h3','',project.title),el('p','',(project.short ? '30 giây · Shorts · ' : project.minutes + ' phút · ') + project.language));
   const summary = el('div','summary');
   const edit = el('button','quiet','Chỉnh sửa');
   edit.type = 'button';
@@ -367,7 +367,10 @@ videoForm.addEventListener('submit',event => {
   const id = original?.id ?? crypto.randomUUID();
   const project = emptyProject(id,title,Number(fields.minutes.value),fields.language.value,cover || (coverAssets.includes(original?.cover) ? original.cover : ''));
   project.channelId = fields.channelId.value;
-  if (original) project.steps = original.steps;
+  if (original) {
+    project.steps = original.steps;
+    if (original.short) Object.assign(project,{short:true,shortStyle:normalizedShortStyle(original.shortStyle)});
+  }
   const next = original ? projects.map(item => item.id === id ? project : item) : [project,...projects];
   if (save(next)) {
     videoDialog.close();

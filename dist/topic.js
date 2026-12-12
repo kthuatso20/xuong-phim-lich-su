@@ -2,6 +2,19 @@
 
 const topicExamples = [
   {
+    match:/^(?:the )?(?:berlin airlift|cau khong van berlin)(?: 1948| 1948[–-]1949)?$/i,
+    title:'The Berlin Airlift',
+    credit:'U.S. DEPARTMENT OF STATE',
+    source:'https://history.state.gov/milestones/1945-1952/berlin-airlift',
+    script:[
+      'How do you feed a city when its roads are cut off?',
+      'In June 1948, Soviet forces blocked ground access to West Berlin.',
+      'The United States and Britain kept the city supplied by air.',
+      'Cargo planes delivered food and fuel through the blockade.',
+      'Soviet forces lifted the blockade in May 1949.'
+    ].join('\n')
+  },
+  {
     match: /^(?:apollo\s*11|(?:cuoc |su kien )?(?:do bo|dat chan) (?:len )?mat trang(?: \d{4})?|moon landing(?: 1969)?)$/i,
     title:'Apollo 11',
     style:'moon',
@@ -119,8 +132,40 @@ const topicOutput=$('topic-output');
 const topicState=$('topic-state');
 const topicRun=$('topic-run');
 let topicResultId;
+let shortAvailabilityRequest;
+const isShort=()=> $('topic-format').value==='short';
+const chosenShortStyle=()=> $('short-style').value;
+async function showShortAvailability() {
+  const request=Symbol();
+  shortAvailabilityRequest=request;
+  const status=$('short-openai-status');
+  const message=$('short-openai-message');
+  const signin=$('short-openai-signin');
+  signin.hidden=true;
+  status.hidden=!(isShort() && usesOpenAI(chosenShortStyle()));
+  if (status.hidden) return;
+  message.textContent='Đang kiểm tra kết nối tạo ảnh…';
+  const state=await checkShortImages();
+  if (shortAvailabilityRequest!==request) return;
+  signin.hidden=state!=='signin';
+  message.textContent=({
+    ready:'OpenAI đã kết nối. Mỗi lần chạy tạo 3 ảnh và tính phí theo API.',
+    signin:'Đăng nhập ChatGPT bằng tài khoản chủ Xưởng phim để tạo ảnh.',
+    forbidden:'Quyền tạo ảnh OpenAI dành cho tài khoản chủ Xưởng phim.',
+    setup:'Chưa cấu hình khóa OpenAI API. Bạn có thể chạy ngay bằng Đồ họa lịch sử hoặc Nhân vật lắp ghép 3D.'
+  })[state] || 'Chưa xác nhận được kết nối OpenAI.';
+}
 function topicWorkflowControls() {
   const selected=profileWorkflow(activeChannel);
+  const short=isShort();
+  $('short-style-label').hidden=!short;
+  if (short) {
+    $('topic-input-label').textContent='Chủ đề lịch sử';
+    $('topic-input').placeholder='Ví dụ: The Berlin Airlift';
+    topicRun.textContent='Tạo Shorts 30 giây';
+    $('topic-workflow-summary').textContent='Tự tìm nguồn, soạn lời dẫn tiếng Anh, tạo cảnh, ghép giọng và phụ đề. Giữ tab mở khi dựng.';
+    return;
+  }
   const manual=selected.script==='manual';
   const workflow=renderWorkflow(selected,!manual);
   const requiresFiles=workflow.voice==='file' || workflowNeedsMedia(workflow);
@@ -133,6 +178,15 @@ function topicWorkflowControls() {
 }
 document.addEventListener('studio-channel-rendered',topicWorkflowControls);
 topicWorkflowControls();
+$('topic-format').addEventListener('change',()=>{
+  topicWorkflowControls();
+  void showShortAvailability();
+});
+$('short-style').addEventListener('change',()=>void showShortAvailability());
+$('topic-youtube').addEventListener('click',()=>{
+  const project=projects.find(item=>item.id===topicResultId);
+  if (project) openStep(project,6);
+});
 
 $('topic-preview').addEventListener('click',()=>{
   const project=projects.find(p=>p.id===topicResultId);
@@ -147,11 +201,27 @@ topicForm.addEventListener('submit',async event=>{
     topicState.textContent=productionJob ? 'Một video đang được dựng.' : 'Hãy nhập chủ đề.';
     return;
   }
-  const workflow=renderWorkflow(profileWorkflow(activeChannel),true);
+  const short=isShort();
+  const style=chosenShortStyle();
+  const channelId=activeChannel;
+  const channel=profileWorkflow(channelId);
+  const workflow=short ? {script:'research',visual:style,voice:channel.voice==='mespeak' ? 'mespeak' : 'kokoro'}
+    : renderWorkflow(channel,true);
+  if (short && usesOpenAI(style)) {
+    topicRun.disabled=true;
+    const state=await checkShortImages();
+    topicRun.disabled=false;
+    if (state!=='ready') {
+      await showShortAvailability();
+      return;
+    }
+    if (productionJob) return;
+  }
   const manual=workflow.script==='manual';
   const draft=workflow.voice==='file' || workflowNeedsMedia(workflow);
   const project=emptyProject(crypto.randomUUID(),topic,1,'Tiếng Anh','');
-  project.channelId=activeChannel;
+  project.channelId=channelId;
+  if (short) Object.assign(project,{short:true,shortStyle:style});
   if (!manual) project.steps[0].status='active';
   if (!save([project,...projects])) return;
   topicOutput.hidden=true;
@@ -164,7 +234,7 @@ topicForm.addEventListener('submit',async event=>{
   productionJob=project.id;
   topicRun.disabled=true;
   topicState.textContent='Đang tìm nguồn và soạn lời dẫn…';
-  const labels={2:'Đang tạo giọng tiếng Anh…',3:'Đang chuẩn bị cảnh lắp ghép…',4:'Đang ghi hình và ghép phụ đề. Hãy giữ tab mở…',5:'Đang kiểm tra tệp…'};
+  const labels={2:'Đang tạo giọng tiếng Anh…',3:'Đang chuẩn bị hình cho video…',4:'Đang ghi hình và ghép phụ đề. Hãy giữ tab mở…',5:'Đang kiểm tra tệp…'};
   let stage=0, record;
   function setStage(index,failure) {
     stage=index;
@@ -174,7 +244,8 @@ topicForm.addEventListener('submit',async event=>{
         const next={...step,status:i<index?'done':i===index?(failure?'review':'active'):'pending',progress:i<index?100:0};
         if (i===0 && record) Object.assign(next,{script:record.script,link:record.source,notes:'Nguồn lời dẫn: '+record.credit+'.'});
         if (i===1 && record) next.notes='Bản nháp theo nguồn ghi ở bước Kịch bản. Nên xem lại nội dung trước khi đăng.';
-        if (i===3 && record) next.notes=workflow.visual==='stick'?'Hoạt hình người que minh họa.':'Cảnh lắp ghép minh họa.';
+        if (i===3 && record) next.notes=short ? shortVisualStyles[style] :
+          workflow.visual==='stick' ? 'Hoạt hình người que minh họa.' : 'Cảnh lắp ghép minh họa.';
         if (i===index && failure) next.notes=[next.notes,failure].filter(Boolean).join('\n').slice(-4000);
         return next;
       })
@@ -182,7 +253,10 @@ topicForm.addEventListener('submit',async event=>{
     if (!ok && !failure) throw new Error('Trình duyệt chưa lưu được tiến độ.');
     if (labels[index] && !failure) topicState.textContent=labels[index];
   }
-  const researched=researchTopic(topic).then(result=>{record=result;return result;});
+  const researched=researchTopic(topic).then(result=>{
+    record=short ? shortRecord(result) : result;
+    return record;
+  });
   const script=researched.then(result=>result.script);
   script.catch(()=>{});
   try {
@@ -200,15 +274,18 @@ topicForm.addEventListener('submit',async event=>{
       }
       return;
     }
-    const blob=await studioProduction.render(script,setStage,{
-      narrate:workflowNarrator(workflow,message=>{topicState.textContent=message;}),
+    const progress=message=>{topicState.textContent=message;};
+    const render=short ? shortRenderOptions(()=>record,style,workflow.voice,progress) : {
+      narrate:workflowNarrator(workflow,progress),
       graphics:workflowGraphics(workflow,()=>record)
-    });
+    };
+    const blob=await studioProduction.render(script,setStage,render);
     await studioProduction.save(project.id,blob);
     setStage(6);
     topicState.textContent='Đã dựng xong. Bạn có thể xem và tải video.';
     topicResultId=project.id;
     $('topic-source').href=record.source;
+    $('topic-youtube').hidden=!short;
     topicOutput.hidden=false;
   } catch(error) {
     topicState.textContent=error.message || 'Không thể hoàn thành video.';

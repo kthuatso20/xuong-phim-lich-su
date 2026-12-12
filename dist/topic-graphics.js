@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 
-export async function createTopicGraphics(record) {
+export async function createTopicGraphics(record,{width=960,height=540}={}) {
   if (record.style === 'hanoi') {
     try {
       const images = await Promise.all([1,2,3,4].map(index => {
@@ -13,10 +13,10 @@ export async function createTopicGraphics(record) {
           const index = Math.min(3,Math.floor(t/duration*images.length));
           const image = images[index];
           const zoom = 1+((t/duration*4)%1)*.10;
-          const scale = Math.max(960/image.width,540/image.height)*zoom;
+          const scale = Math.max(width/image.width,height/image.height)*zoom;
           const w=image.width*scale,h=image.height*scale;
-          ctx.drawImage(image,(960-w)/2,(540-h)/2,w,h);
-          drawLabels(ctx,record);
+          ctx.drawImage(image,(width-w)/2,(height-h)/2,w,h);
+          drawLabels(ctx,record,width);
         },
         dispose() {}
       };
@@ -27,12 +27,12 @@ export async function createTopicGraphics(record) {
 
   const moon = record.style === 'moon';
   const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-  renderer.setSize(960,540);
+  renderer.setSize(width,height);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.25;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(moon ? '#11192e' : '#263a44');
-  const camera = new THREE.PerspectiveCamera(45,960/540,.1,100);
+  const camera = new THREE.PerspectiveCamera(width<height ? 58 : 45,width/height,.1,100);
   scene.add(new THREE.HemisphereLight(0xfff4d8,0x657c9f,2.5));
   const light = new THREE.DirectionalLight(0xffdfae,3);
   light.position.set(-3,6,5);
@@ -134,7 +134,7 @@ export async function createTopicGraphics(record) {
       camera.lookAt(0,1.12,-.25);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0);
-      drawLabels(ctx,record);
+      drawLabels(ctx,record,width);
     },
     dispose() {
       materials.forEach(value=>value.dispose());
@@ -145,16 +145,16 @@ export async function createTopicGraphics(record) {
   };
 }
 
-function drawLabels(ctx,record) {
+function drawLabels(ctx,record,width) {
   ctx.fillStyle='rgba(15,31,34,.92)';
-  ctx.fillRect(0,0,960,77);
+  ctx.fillRect(0,0,width,77);
   ctx.fillStyle='#ecc38e';
   ctx.fillRect(26,17,5,44);
   ctx.textAlign='left';
   ctx.font='bold 27px system-ui';
   ctx.fillStyle='#fff1d6';
-  ctx.fillText(record.title,46,38,860);
+  ctx.fillText(record.title,46,38,width-95);
   ctx.font='bold 13px system-ui';
   ctx.fillStyle='#c6dfd7';
-  ctx.fillText('ILLUSTRATIVE RECONSTRUCTION  •  SOURCE: '+record.credit,46,60,860);
+  ctx.fillText('ILLUSTRATIVE RECONSTRUCTION  •  SOURCE: '+record.credit,46,60,width-95);
 }

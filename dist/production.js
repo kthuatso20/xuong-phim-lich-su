@@ -102,7 +102,26 @@ const studioProduction = (() => {
     subtitle(ctx,caption);
   }
 
-  function subtitle(ctx,caption) {
+  function subtitle(ctx,caption,portrait=false) {
+    if (portrait) {
+      ctx.fillStyle='rgba(9,25,30,.94)';
+      ctx.beginPath();
+      ctx.roundRect(42,1005,636,146,14);
+      ctx.fill();
+      ctx.fillStyle='#fff4df';
+      ctx.font='600 33px system-ui';
+      ctx.textAlign='center';
+      const lines=[''];
+      for (const word of caption.split(' ')) {
+        const index=lines.length-1;
+        const line=(lines[index]+' '+word).trim();
+        if (ctx.measureText(line).width>572 && lines[index]) lines.push(word);
+        else lines[index]=line;
+      }
+      const height=1051+(3-lines.length)*17;
+      lines.slice(0,3).forEach((line,index)=>ctx.fillText(line,360,height+index*39,572));
+      return;
+    }
     ctx.fillStyle = '#122927';
     ctx.fillRect(30,430,900,85);
     ctx.fillStyle = '#fff6de';
@@ -136,14 +155,14 @@ const studioProduction = (() => {
     return {media,clip};
   }
 
-  function drawVisual(ctx,visual,caption,t) {
+  function drawVisual(ctx,visual,caption,t,width,height,portrait) {
     const {media,clip} = visual;
     const w = clip ? media.videoWidth : media.naturalWidth;
     const h = clip ? media.videoHeight : media.naturalHeight;
     const zoom = clip ? 1 : 1 + Math.min(t,5)*.012;
-    const scale = Math.max(960/w,540/h)*zoom;
-    ctx.drawImage(media,(960-w*scale)/2,(540-h*scale)/2,w*scale,h*scale);
-    subtitle(ctx,caption);
+    const scale = Math.max(width/w,height/h)*zoom;
+    ctx.drawImage(media,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+    subtitle(ctx,caption,portrait);
   }
 
   async function render(script,onStage,options={}) {
@@ -163,47 +182,61 @@ const studioProduction = (() => {
       const voice = options.voice ? await audio.decodeAudioData(await options.voice.arrayBuffer()) : null;
       let buffers = [];
       if (!voice && options.narrate) {
-        const clips = await options.narrate(lines);
-        if (!Array.isArray(clips) || clips.length !== lines.length ||
-            clips.some(clip => !clip?.samples?.length || !Number.isFinite(clip.rate) || clip.rate <= 0)) {
-          throw new Error('Bộ tạo giọng chưa trả đủ đoạn lời dẫn.');
+        try {
+          const clips = await options.narrate(lines);
+          if (!Array.isArray(clips) || clips.length !== lines.length ||
+              clips.some(clip => !clip?.samples?.length || !Number.isFinite(clip.rate) || clip.rate <= 0)) {
+            throw new Error('Bộ tạo giọng chưa trả đủ đoạn lời dẫn.');
+          }
+          buffers = clips.map(({samples,rate}) => {
+            const buffer = audio.createBuffer(1,samples.length,rate);
+            buffer.copyToChannel(samples,0);
+            return buffer;
+          });
+        } catch (error) {
+          if (!options.fallbackVoice) throw error;
+          options.fallbackVoice();
         }
-        buffers = clips.map(({samples,rate}) => {
-          const buffer = audio.createBuffer(1,samples.length,rate);
-          buffer.copyToChannel(samples,0);
-          return buffer;
-        });
-      } else if (!voice) {
+      }
+      if (!voice && !buffers.length) {
         buffers = await Promise.all((await speak(lines)).map(bytes => audio.decodeAudioData(bytes.buffer)));
       }
       onStage(3);
       const graphics = options.graphics ? await options.graphics() : undefined;
       if (graphics) releases.push(() => graphics.dispose());
       const visuals = await Promise.all((requiredMedia || await options.media || []).map(file => loadVisual(file,releases)));
+      const portrait=options.portrait===true;
+      const width=portrait ? 720 : 960;
+      const height=portrait ? 1280 : 540;
+      const narrationSeconds=buffers.reduce((total,buffer)=>total+buffer.duration,0);
+      const speed=options.duration && !voice
+        ? Math.max(1,narrationSeconds/(options.duration-.22*lines.length-.3))
+        : 1;
       let duration = 0;
       const totalWords = lines.join(' ').split(/\s+/).length;
       const scenes = lines.map((text,index) => {
         const item = {start:duration,text};
-        duration += voice ? voice.duration*text.split(/\s+/).length/totalWords : buffers[index].duration + .22;
+        duration += voice ? voice.duration*text.split(/\s+/).length/totalWords : buffers[index].duration/speed + .22;
         return item;
       });
+      duration=options.duration || duration;
       const canvas = document.createElement('canvas');
       const sourceScale=Math.max(1,...visuals.map(({media,clip})=>Math.min(
-        (clip ? media.videoWidth : media.naturalWidth)/960,
-        (clip ? media.videoHeight : media.naturalHeight)/540
+        (clip ? media.videoWidth : media.naturalWidth)/width,
+        (clip ? media.videoHeight : media.naturalHeight)/height
       )));
       const renderScale=sourceScale>=2 ? 2 : sourceScale>=4/3 ? 4/3 : 1;
-      canvas.width=960*renderScale;
-      canvas.height=540*renderScale;
+      canvas.width=width*renderScale;
+      canvas.height=height*renderScale;
       const ctx=canvas.getContext('2d');
       ctx.scale(renderScale,renderScale);
       function drawScene(t,index) {
         if (graphics) {
           graphics.draw(ctx,t,index,duration);
-          subtitle(ctx,scenes[index].text);
+          subtitle(ctx,scenes[index].text,portrait);
         } else draw(ctx,scenes[index].text,t,index);
       }
-      if (visuals.length) drawVisual(ctx,visuals[0],lines[0],0);
+      if (visuals.length) drawVisual(ctx,visuals[0],lines[0],0,width,height,portrait);
       else drawScene(0,0);
       stream = canvas.captureStream(24);
       const output=audio.createMediaStreamDestination();
@@ -215,10 +248,12 @@ const studioProduction = (() => {
         recorder.onstop = () => resolve(new Blob(parts,{type:recorder.mimeType}));
         recorder.onerror = () => reject(new Error('Không ghi được video.'));
       });
-      const start = audio.currentTime+.12;
+      const lead=.12;
+      const start = audio.currentTime+lead;
       (voice ? [voice] : buffers).forEach((buffer,index) => {
         const source=audio.createBufferSource();
         source.buffer=buffer;
+        source.playbackRate.value=speed;
         source.connect(output);
         source.start(start+scenes[index].start);
       });
@@ -227,7 +262,7 @@ const studioProduction = (() => {
       recorder.start(500);
       paint = setInterval(() => {
         const t=Math.max(0,audio.currentTime-start);
-        if (t>=duration) {clearInterval(paint);recorder.stop();return;}
+        if (t>=(options.duration ? duration-lead : duration)) {clearInterval(paint);recorder.stop();return;}
         while (current+1<scenes.length && scenes[current+1].start<=t) current++;
         if (visuals.length) {
           const visual = visuals[Math.min(visuals.length-1,Math.floor(t/duration*visuals.length))];
@@ -237,7 +272,7 @@ const studioProduction = (() => {
             visualStart=t;
             if (visual.clip) visual.media.play().catch(() => {});
           }
-          drawVisual(ctx,visual,scenes[current].text,t-visualStart);
+          drawVisual(ctx,visual,scenes[current].text,t-visualStart,width,height,portrait);
         } else drawScene(t,current);
       },1000/24);
       const blob = await encoded;
@@ -278,7 +313,10 @@ function openProduction(project,index) {
   if (index!==0) return;
   const workflow=renderWorkflow(profileWorkflow(project.channelId),false);
   const blender=workflow.visual==='blender';
-  $('production-workflow-summary').textContent=workflowSummary(workflow);
+  const style=normalizedShortStyle(project.shortStyle);
+  $('production-workflow-summary').textContent=project.short ? 'Shorts 30 giây · '+shortVisualStyles[style] +
+    (usesOpenAI(style) ? ' · Chạy lại sẽ tạo 3 ảnh, tính phí API.' : '') : workflowSummary(workflow);
+  $('flow-settings').hidden=!!project.short;
   $('flow-prompt-controls').hidden=blender;
   $('scene-files-label').textContent=blender ? 'Clip xuất từ Blender' : 'Ảnh hoặc clip từ Flow, clip từ Blender';
   $('flow-media').accept=blender ? 'video/mp4,video/webm,.mp4,.webm' : 'image/*,video/mp4,video/webm';
@@ -356,6 +394,10 @@ document.addEventListener('DOMContentLoaded',() => {
       $('production-script').focus();
       return;
     }
+    if (project.short && script.split(/\s+/).length>74) {
+      $('production-state').textContent='Rút gọn lời dẫn còn tối đa 74 từ để vừa 30 giây.';
+      return;
+    }
     const setStage = (index,error) => {
       const names=['Kịch bản','Duyệt nội dung','Tạo giọng và phụ đề','Tạo cảnh','Dựng video','Kiểm tra tệp'];
       if (currentProject===id && currentStep===0) $('production-state').textContent=error || (index===6 ? 'Video đã sẵn sàng. Mở bước Đăng YouTube để tiếp tục.' : names[index]+'…');
@@ -370,28 +412,38 @@ document.addEventListener('DOMContentLoaded',() => {
     run.disabled=true;
     let stage=2;
     try {
-      const selected=Array.from($('flow-media').files);
-      const imported=workflow.visual==='auto' || workflowNeedsMedia(workflow);
-      const media=imported ? Promise.resolve(selected.length ? selected : studioProduction.readScenes(id))
-        .then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[])
-        .then(files => {
-          if (workflow.visual==='blender' && !files.every(isBlenderClip)) throw new Error('Skill Blender nhận clip MP4 hoặc WebM. Hãy thay các tệp ảnh bằng clip đã xuất.');
-          return files;
-        }) : undefined;
-      media?.catch(()=>{});
-      const voice=$('flow-voice').files[0];
-      const blob=await studioProduction.render(script,next => {stage=next;setStage(next);},{
-        media,voice,requireVoice:workflow.voice==='file',
-        requireMedia:workflowNeedsMedia(workflow) && (workflow.visual==='blender'
-          ? 'Hãy nhập hoặc lưu clip MP4/WebM đã xuất từ Blender trong bước Kịch bản.'
-          : 'Hãy nhập hoặc lưu ảnh, clip từ Google Flow cho tập này.'),
-        narrate:workflowNarrator(workflow,message=>{
-          if (currentProject===id && currentStep===0) $('production-state').textContent=message;
-        }),
-        graphics:workflowGraphics(workflow,()=>({
-          title:project.title,credit:project.steps[0].link ? 'SOURCE IN PROJECT NOTES' : 'SCRIPT PROVIDED BY CREATOR'
-        }))
-      });
+      const progress=message=>{
+        if (currentProject===id && currentStep===0) $('production-state').textContent=message;
+      };
+      const record={title:project.title,script,credit:project.steps[0].link ? 'SOURCE IN PROJECT NOTES' : 'SCRIPT PROVIDED BY CREATOR'};
+      let options;
+      if (project.short) {
+        const style=normalizedShortStyle(project.shortStyle);
+        if (usesOpenAI(style) && await checkShortImages()!=='ready') {
+          throw new Error('Kết nối OpenAI chưa sẵn sàng. Hãy chọn Đồ họa lịch sử khi tạo tập mới hoặc thiết lập khóa API.');
+        }
+        const voice=workflow.voice==='mespeak' ? 'mespeak' : 'kokoro';
+        options=shortRenderOptions(()=>record,style,voice,progress);
+      } else {
+        const selected=Array.from($('flow-media').files);
+        const imported=workflow.visual==='auto' || workflowNeedsMedia(workflow);
+        const media=imported ? Promise.resolve(selected.length ? selected : studioProduction.readScenes(id))
+          .then(files => (files || []).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),()=>[])
+          .then(files => {
+            if (workflow.visual==='blender' && !files.every(isBlenderClip)) throw new Error('Skill Blender nhận clip MP4 hoặc WebM. Hãy thay các tệp ảnh bằng clip đã xuất.');
+            return files;
+          }) : undefined;
+        media?.catch(()=>{});
+        options={
+          media,voice:$('flow-voice').files[0],requireVoice:workflow.voice==='file',
+          requireMedia:workflowNeedsMedia(workflow) && (workflow.visual==='blender'
+            ? 'Hãy nhập hoặc lưu clip MP4/WebM đã xuất từ Blender trong bước Kịch bản.'
+            : 'Hãy nhập hoặc lưu ảnh, clip từ Google Flow cho tập này.'),
+          narrate:workflowNarrator(workflow,progress),
+          graphics:workflowGraphics(workflow,()=>record)
+        };
+      }
+      const blob=await studioProduction.render(script,next => {stage=next;setStage(next);},options);
       await studioProduction.save(id,blob);
       setStage(6);
       const project=projects.find(item=>item.id===id);

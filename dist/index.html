@@ -4,13 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Theo dõi từng bước sản xuất video lịch sử, từ kịch bản đến YouTube và Shorts.">
 <title>Xưởng phim Lịch Sử</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="channel-workflow.js?v=2" defer></script>
-<script src="production.js?v=5" defer></script>
-<script src="app.js?v=3" defer></script>
+<script src="short-workflow.js" defer></script>
+<script src="production.js?v=6" defer></script>
+<script src="app.js?v=4" defer></script>
 <script src="flow-archive.js" defer></script>
 <script src="youtube.js" defer></script>
-<script src="topic.js?v=2" defer></script>
+<script src="topic.js?v=3" defer></script>
 <script src="skill-lab.js" defer></script>
 </head>
 <body>
@@ -45,12 +46,25 @@
   <section class="topic-panel" aria-labelledby="topic-heading">
     <h2 id="topic-heading">Từ chủ đề đến video</h2>
     <form id="topic-form">
+      <div class="topic-options">
+        <label>Quy trình<select id="topic-format">
+          <option value="channel">Theo hồ sơ kênh</option>
+          <option value="short">Shorts 30 giây · 9:16</option>
+        </select></label>
+        <label id="short-style-label" hidden>Phong cách hình ảnh<select id="short-style">
+          <option value="timeline">Tài liệu · Đồ họa lịch sử</option>
+          <option value="brick">Nhân vật lắp ghép 3D</option>
+          <option value="openai-photo">OpenAI · Cảnh điện ảnh</option>
+          <option value="openai-brick">OpenAI · Lắp ghép 3D</option>
+        </select></label>
+      </div>
+      <p id="short-openai-status" role="status" hidden><span id="short-openai-message"></span> <a id="short-openai-signin" href="/signin-with-chatgpt?return_to=/" target="_top" hidden>Đăng nhập ChatGPT</a></p>
       <label id="topic-input-label" for="topic-input">Chủ đề lịch sử</label>
       <div class="topic-input-row"><input id="topic-input" required maxlength="120" placeholder="Ví dụ: Apollo 11"><button id="topic-run" class="primary">Tạo video tự động</button></div>
     </form>
     <p id="topic-workflow-summary"></p>
     <p id="topic-state" role="status" hidden></p>
-    <div id="topic-output" class="exchange" hidden><button id="topic-preview" type="button" class="secondary">Xem bản dựng</button><a id="topic-source" class="quiet" target="_blank" rel="noopener noreferrer">Nguồn tư liệu</a></div>
+    <div id="topic-output" class="exchange" hidden><button id="topic-preview" type="button" class="secondary">Xem bản dựng</button><a id="topic-source" class="quiet" target="_blank" rel="noopener noreferrer">Nguồn tư liệu</a><button id="topic-youtube" type="button" class="secondary" hidden>Mở bước Đăng YouTube</button></div>
   </section>
   <details id="skill-lab" class="lab-panel">
     <summary>Thử skill và công cụ video</summary>
