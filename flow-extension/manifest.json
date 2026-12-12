@@ -1,0 +1,12 @@
+{
+ "manifest_version":3, "version":"0.1.0",
+ "name":"Xưởng phim · Google Flow (thử nghiệm)",
+ "description":"Gửi ba mô tả từ Xưởng phim sang dự án Flow đã chọn và chuyển ảnh về tab gốc.",
+ "permissions":["storage"],
+ "host_permissions":["https://flow.google.com/*","https://labs.google/*","https://lich-su-studio-workflow.tinklingpath10.chatgpt.site/*"],
+ "background":{"service_worker":"relay.js"},
+ "content_scripts":[
+  {"matches":["https://lich-su-studio-workflow.tinklingpath10.chatgpt.site/*"],"js":["studio.js"]},
+  {"matches":["https://flow.google.com/*","https://labs.google/fx/*"],"js":["flow.js"]}
+ ]
+}
