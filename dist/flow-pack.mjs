@@ -65,7 +65,7 @@ export async function unpack(archive) {
   } finally {await reader.close();}
 }
 
-export async function pack(project,cards,files) {
+export async function pack(project,cards,files,imageSource='') {
   const writer=new ZipWriter(new BlobWriter('application/zip'),{useWebWorkers:false,level:0});
   const entries=[];
   for (const [i,file] of ordered(files).entries()) {
@@ -73,7 +73,7 @@ export async function pack(project,cards,files) {
     await writer.add(name,new BlobReader(file));
     entries.push({file:name,...cards[i]});
   }
-  const story={title:project.title,format:project.short?'9:16':'16:9',style:project.flowStyle,
+  const story={title:project.title,imageSource,format:project.short?'9:16':'16:9',style:project.flowStyle,
     script:project.steps[0].script,source:project.steps[0].link,scenes:entries};
   await writer.add('storyboard.json',new BlobReader(new Blob([JSON.stringify(story,null,2)],{type:'application/json'})));
   return writer.close();

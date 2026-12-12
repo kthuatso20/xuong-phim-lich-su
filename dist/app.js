@@ -104,7 +104,7 @@ function normalize(project) {
     const percent = Number.isInteger(step.progress) ? Math.max(0,Math.min(99,step.progress)) : 0;
     return {status:step.status, progress:percentFor(step.status,percent), notes:typeof step.notes === 'string' ? step.notes.slice(0,4000) : '',link:webUrl(step.link),skillUrl:githubUrl(step.skillUrl),script:typeof step.script === 'string' ? step.script.slice(0,12000) : ''};
   });
-  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.flowStyle==='brick' || project.flowStyle==='photo' ? {flowStyle:project.flowStyle} : {}),...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
+  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.direct===true && project.flowStyle ? {direct:true} : {}),...(project.flowStyle==='brick' || project.flowStyle==='photo' ? {flowStyle:project.flowStyle} : {}),...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
 }
 function progressFor(project) {
   return Math.floor(project.steps.reduce((total,step) => total + step.progress,0)/stages.length);
@@ -212,7 +212,8 @@ function renderProject(project) {
     list.append(item);
   });
   if (project.flowStyle) {
-    const inboxButton=el('button','quiet inbox-row',project.steps[4].status==='done' ? 'Bộ ảnh Flow' : 'Nhận ảnh Flow');
+    const hasVideo=project.steps[4].status==='done';
+    const inboxButton=el('button','quiet inbox-row',project.direct ? (hasVideo ? 'Bộ ảnh' : 'Mở cảnh') : (hasVideo ? 'Bộ ảnh Flow' : 'Nhận ảnh Flow'));
     inboxButton.type='button';
     inboxButton.addEventListener('click',()=>flowInbox.open(project.id));
     intro.append(inboxButton);
@@ -320,7 +321,9 @@ function openStep(project,index) {
   const flowArchive=$('flow-archive');
   flowArchive.hidden=!!project.flowStyle || index!==3 || !['auto','flow'].includes(visual);
   flowArchive.open=false;
-  const [slug,title,source] = blenderVisual
+  const [slug,title,source] = project.direct && index===3
+    ? ['hinh-anh','Minh họa trong Xưởng phim','https://www.naturalearthdata.com/']
+    : blenderVisual
     ? ['blender','Blender · Chuyển động 3D','https://docs.blender.org/manual/en/latest/']
     : skillCatalog[index];
   $('skill-guide').textContent = title;
@@ -329,18 +332,19 @@ function openStep(project,index) {
   stepForm.elements.skillMode.value = step.skillUrl ? 'external' : 'default';
   stepForm.elements.skillUrl.value = step.skillUrl || '';
   updateSkillPanel();
+  if (project.direct && index===3) $('skill-detail').textContent='Mở bộ ảnh để tải ZIP hoặc dùng ảnh khác cho video.';
   updateProgressInput();
   $('youtube-open').hidden = index !== 6;
   const blenderExample=$('blender-example');
   blenderExample.hidden=index!==3 || !!project.flowStyle;
   blenderExample.open=false;
   $('blender-example-status').textContent='';
-  $('flow-direct').hidden = index !== 3 || blenderVisual;
+  $('flow-direct').hidden = index !== 3 || blenderVisual || !!project.direct;
   $('flow-shortcut').hidden = project.flowStyle ? ![0,2,3].includes(index) : ![2,3].includes(index);
-  $('flow-shortcut').textContent=project.flowStyle ? 'Mở bộ ảnh Flow của tập' : 'Chuẩn bị hình và giọng cho tập';
+  $('flow-shortcut').textContent=project.flowStyle ? 'Mở bộ ảnh của tập' : 'Chuẩn bị hình và giọng cho tập';
   if (project.flowStyle && [0,2,3].includes(index)) {
     currentSkill.hidden=true;
-    $('step-help').textContent='Tập dùng 3 ảnh Flow. Lưu thay đổi lời dẫn trước khi mở lại bộ ảnh.';
+    $('step-help').textContent='Tập dùng bộ 3 ảnh. Lưu thay đổi lời dẫn trước khi mở lại bộ ảnh.';
   }
   openProduction(project,index);
   stepDialog.showModal();
@@ -386,6 +390,7 @@ videoForm.addEventListener('submit',event => {
   if (original) {
     project.steps = original.steps;
     if (original.flowStyle) project.flowStyle=original.flowStyle;
+    if (original.direct) project.direct=true;
     if (original.short) Object.assign(project,{short:true,shortStyle:normalizedShortStyle(original.shortStyle)});
   }
   const next = original ? projects.map(item => item.id === id ? project : item) : [project,...projects];

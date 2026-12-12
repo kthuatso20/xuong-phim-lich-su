@@ -353,7 +353,7 @@ function openProduction(project,index) {
   const style=normalizedShortStyle(project.shortStyle);
   $('production-workflow-summary').textContent=project.short ? 'Shorts 30 giây · '+shortVisualStyles[style] +
     (usesOpenAI(style) ? ' · Chạy lại sẽ tạo 3 ảnh, tính phí API.' : '') : workflowSummary(workflow);
-  if (project.flowStyle) $('production-workflow-summary').textContent='Google Flow · 3 ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
+  if (project.flowStyle) $('production-workflow-summary').textContent=(project.direct?'Xưởng phim':'Google Flow')+' · 3 ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
   $('flow-settings').hidden=!!(project.short || project.flowStyle);
   $('flow-prompt-controls').hidden=blender;
   $('scene-files-label').textContent=blender ? 'Clip xuất từ Blender' : 'Ảnh hoặc clip từ Flow, clip từ Blender';

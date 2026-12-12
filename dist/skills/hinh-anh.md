@@ -17,6 +17,15 @@ Dùng mẫu nhân vật lắp ghép nhất quán. Dựng bản đồ và cảnh 
 
 Clip, ảnh và danh sách ghi nguồn.
 
+## Tạo trực tiếp tại Xưởng phim
+
+Chọn **Tạo trực tiếp tại Xưởng phim**, nhập tên sự kiện và bấm **Tạo ảnh và dựng ngay**. Nếu đang chờ ảnh từ Flow, bấm nút cùng tên trong phần nhận ảnh. Trang dừng theo dõi thư mục rồi dùng kịch bản của chính tập đó.
+
+- **Nhân vật lắp ghép 3D** dùng bộ tranh minh họa có sẵn cho *The Berlin Airlift* và *Hà Nội 1995*. Với chủ đề khác, trình duyệt chụp ba góc của mô hình 3D minh họa trong trường quay hoặc trên Mặt Trăng.
+- **Đồ họa bản đồ** vẽ theo địa danh và năm tìm được trong lời dẫn. Dữ liệu địa lý hiện đại lấy từ [Natural Earth](https://www.naturalearthdata.com/). Bản đồ chỉ để định vị. Kiểm tra lại địa danh và mốc thời gian trước khi đăng. Khi thiết bị thiếu WebGL, đây cũng là phương án dự phòng cho cảnh 3D.
+
+Hình minh họa và lời dẫn được lưu thành ZIP trong trình duyệt. Cách này không gửi yêu cầu tạo ảnh mới đến Google Flow hay OpenAI. Mở **Bộ ảnh** để tải ZIP. Chọn **Xem bản dựng** để tải video.
+
 ## Thư mục ảnh Google Flow
 
 1. Chọn kênh và mở **Từ chủ đề đến video › Google Flow · Thư mục ảnh**. Chọn tỷ lệ và phong cách, nhập tên sự kiện rồi bấm **Chuẩn bị 3 cảnh**.

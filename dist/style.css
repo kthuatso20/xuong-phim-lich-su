@@ -163,6 +163,10 @@ dialog a{color:var(--teal);font-size:.9rem}
 #topic-output{flex-wrap:wrap}
 @media(max-width:780px){#inbox-scenes{grid-template-columns:1fr}#inbox{padding:12px}.inbox-actions{align-items:stretch}.inbox-actions button,.inbox-actions a{white-space:normal;text-align:center;flex:1 0 100%}}
 
-#inbox .inbox-pair{display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-size:.925rem;font-weight:600;cursor:pointer;line-height:1.45}
+#inbox .inbox-pair,#topic-form .inbox-pair{display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-size:.925rem;font-weight:600;cursor:pointer;line-height:1.45}
 .inbox-pair input{width:17px;height:17px;accent-color:var(--teal);margin:2px 0 0;flex:none}
 #topic-form:has(#inbox-style-label:not([hidden])){max-width:880px}
+
+#topic-form .inbox-pair{margin:0 0 7px;font-size:.9rem;color:#284e46}
+#inbox-origin{font-size:.9rem;background:#e2f0eb;padding:8px 12px;color:#234e46;border-radius:8px}
+#inbox-now{white-space:normal}

@@ -159,11 +159,19 @@ function topicWorkflowControls() {
   const selected=profileWorkflow(activeChannel);
   const short=isShort();
   $('short-style-label').hidden=!short;
-  const inbox=$('topic-format').value==='flow';
+  const direct=$('topic-format').value==='direct';
+  const inbox=direct || $('topic-format').value==='flow';
+  $('direct-options').hidden=!direct;
+  $('inbox-documentary').textContent=direct ? 'Đồ họa bản đồ' : 'Tài liệu điện ảnh';
   $('inbox-aspect-label').hidden=$('inbox-style-label').hidden=!inbox;
   if (inbox) {
     $('topic-input-label').textContent='Chủ đề lịch sử';
-    $('topic-input').placeholder='Ví dụ: Hà Nội 1995';
+    $('topic-input').placeholder=direct ? 'Ví dụ: The Berlin Airlift' : 'Ví dụ: Hà Nội 1995';
+    if (direct) {
+      topicRun.textContent='Tạo ảnh và dựng ngay';
+      $('topic-workflow-summary').textContent='Tự soạn lời dẫn tiếng Anh, chuẩn bị 3 ảnh và dựng video có phụ đề. Dùng thư viện minh họa, cảnh 3D hoặc bản đồ trên máy. Giữ tab mở khi dựng.';
+      return;
+    }
     topicRun.textContent='Chuẩn bị 3 cảnh';
     $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và 3 prompt. Bạn tạo ảnh trong Google Flow. Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
     return;
@@ -185,6 +193,15 @@ function topicWorkflowControls() {
   $('topic-workflow-summary').textContent=(profile ? profile.name+' · ' : '')+workflowSummary(workflow)+
     (manual ? '. Hãy nhập lời dẫn ở bước Kịch bản.' : requiresFiles ? '. Chuẩn bị tệp cho bước còn lại sau khi có lời dẫn.' : '. Giữ tab mở khi dựng.');
 }
+function directLink() {
+  if (productionJob || globalThis.location?.hash!=='#tao-truc-tiep') return;
+  $('topic-format').value='direct';
+  topicWorkflowControls();
+  void showShortAvailability();
+}
+if (activeChannel && $('topic-format').value==='direct') $('topic-format').value='channel';
+globalThis.addEventListener?.('hashchange',directLink);
+directLink();
 document.addEventListener('studio-channel-rendered',topicWorkflowControls);
 topicWorkflowControls();
 $('topic-format').addEventListener('change',()=>{
@@ -210,8 +227,8 @@ topicForm.addEventListener('submit',async event=>{
     topicState.textContent=productionJob ? 'Một video đang được dựng.' : 'Hãy nhập chủ đề.';
     return;
   }
-  if ($('topic-format').value==='flow') {
-    await flowInbox.create(topic,activeChannel);
+  if (['flow','direct'].includes($('topic-format').value)) {
+    await flowInbox.create(topic,activeChannel,$('topic-format').value==='direct');
     return;
   }
   flowInbox.dismiss();
