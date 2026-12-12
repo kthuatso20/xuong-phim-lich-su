@@ -2,6 +2,7 @@
 
 const shortVisualStyles={
   timeline:'Đồ họa lịch sử',
+  flow:'Bộ ảnh Google Flow',
   brick:'Lắp ghép 3D',
   'openai-photo':'Cảnh điện ảnh OpenAI',
   'openai-brick':'Lắp ghép 3D OpenAI'

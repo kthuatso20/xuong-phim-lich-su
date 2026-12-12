@@ -104,7 +104,7 @@ function normalize(project) {
     const percent = Number.isInteger(step.progress) ? Math.max(0,Math.min(99,step.progress)) : 0;
     return {status:step.status, progress:percentFor(step.status,percent), notes:typeof step.notes === 'string' ? step.notes.slice(0,4000) : '',link:webUrl(step.link),skillUrl:githubUrl(step.skillUrl),script:typeof step.script === 'string' ? step.script.slice(0,12000) : ''};
   });
-  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
+  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.flowStyle==='brick' || project.flowStyle==='photo' ? {flowStyle:project.flowStyle} : {}),...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
 }
 function progressFor(project) {
   return Math.floor(project.steps.reduce((total,step) => total + step.progress,0)/stages.length);
@@ -211,6 +211,12 @@ function renderProject(project) {
     item.append(button);
     list.append(item);
   });
+  if (project.flowStyle) {
+    const inboxButton=el('button','quiet inbox-row',project.steps[4].status==='done' ? 'Bộ ảnh Flow' : 'Nhận ảnh Flow');
+    inboxButton.type='button';
+    inboxButton.addEventListener('click',()=>flowInbox.open(project.id));
+    intro.append(inboxButton);
+  }
   article.append(intro,list);
   if (project.steps[4].status === 'done' || project.steps[4].link || project.steps[5].status === 'done') {
     const actions = el('div','row-actions');
@@ -259,7 +265,8 @@ async function showRowPreview(project) {
   }
   rowPreviewUrl = URL.createObjectURL(blob);
   player.src = download.href = rowPreviewUrl;
-  download.download = project.title.replace(/[<>:"/\\|?*]/g,'-') + (blob.type.startsWith('video/mp4') ? '.mp4' : '.webm');
+  const aspect=project.flowStyle ? (project.short ? '-9x16' : '-16x9') : '';
+  download.download = project.title.replace(/[<>:"/\\|?*]/g,'-') + aspect + (blob.type.startsWith('video/mp4') ? '.mp4' : '.webm');
   player.hidden = download.hidden = false;
   status.textContent = '';
 }
@@ -308,10 +315,10 @@ function openStep(project,index) {
   for (const key of ['status','progress','link','notes']) stepForm.elements[key].value = step[key];
   $('step-link').hidden = !step.link;
   $('step-link').href = step.link || '#';
-  const visual=profileWorkflow(project.channelId).visual;
+  const visual=project.flowStyle ? 'flow' : profileWorkflow(project.channelId).visual;
   const blenderVisual=index===3 && visual==='blender';
   const flowArchive=$('flow-archive');
-  flowArchive.hidden=index!==3 || !['auto','flow'].includes(visual);
+  flowArchive.hidden=!!project.flowStyle || index!==3 || !['auto','flow'].includes(visual);
   flowArchive.open=false;
   const [slug,title,source] = blenderVisual
     ? ['blender','Blender · Chuyển động 3D','https://docs.blender.org/manual/en/latest/']
@@ -325,11 +332,16 @@ function openStep(project,index) {
   updateProgressInput();
   $('youtube-open').hidden = index !== 6;
   const blenderExample=$('blender-example');
-  blenderExample.hidden=index!==3;
+  blenderExample.hidden=index!==3 || !!project.flowStyle;
   blenderExample.open=false;
   $('blender-example-status').textContent='';
   $('flow-direct').hidden = index !== 3 || blenderVisual;
-  $('flow-shortcut').hidden = ![2,3].includes(index);
+  $('flow-shortcut').hidden = project.flowStyle ? ![0,2,3].includes(index) : ![2,3].includes(index);
+  $('flow-shortcut').textContent=project.flowStyle ? 'Mở bộ ảnh Flow của tập' : 'Chuẩn bị hình và giọng cho tập';
+  if (project.flowStyle && [0,2,3].includes(index)) {
+    currentSkill.hidden=true;
+    $('step-help').textContent='Tập dùng 3 ảnh Flow. Lưu thay đổi lời dẫn trước khi mở lại bộ ảnh.';
+  }
   openProduction(project,index);
   stepDialog.showModal();
 }
@@ -364,11 +376,16 @@ videoForm.addEventListener('submit',event => {
   const cover = inputUrl(fields.cover);
   if (cover === null) return;
   const original = projects.find(project => project.id === currentProject);
+  if (original?.flowStyle && original.id===productionJob) {
+    notify('Hãy dừng chờ ảnh hoặc đợi dựng xong trước khi đổi thông tin tập.');
+    return;
+  }
   const id = original?.id ?? crypto.randomUUID();
   const project = emptyProject(id,title,Number(fields.minutes.value),fields.language.value,cover || (coverAssets.includes(original?.cover) ? original.cover : ''));
   project.channelId = fields.channelId.value;
   if (original) {
     project.steps = original.steps;
+    if (original.flowStyle) project.flowStyle=original.flowStyle;
     if (original.short) Object.assign(project,{short:true,shortStyle:normalizedShortStyle(original.shortStyle)});
   }
   const next = original ? projects.map(item => item.id === id ? project : item) : [project,...projects];
@@ -394,6 +411,7 @@ $('delete-video').addEventListener('click',async () => {
   if (!window.confirm('Xóa “' + project.title + '” khỏi Xưởng phim, cùng kịch bản, tiến độ và bản dựng lưu trong trình duyệt?')) return;
   if (!save(projects.filter(item => item.id !== project.id))) return;
   videoDialog.close();
+  if (project.flowStyle) flowInbox.dismiss(project.id);
   if (productionUrl) {
     URL.revokeObjectURL(productionUrl);
     productionUrl = undefined;
@@ -415,6 +433,10 @@ stepForm.addEventListener('submit',event => {
   if (fields.skillMode.value === 'external' && !skillUrl) {
     fields.skillUrl.setCustomValidity('Nhập link HTTPS đến kho hoặc thư mục skill trên GitHub.');
     fields.skillUrl.reportValidity();
+    return;
+  }
+  if (productionJob===currentProject && projects.find(p=>p.id===currentProject)?.flowStyle) {
+    notify('Hãy dừng chờ ảnh hoặc đợi dựng xong trước khi sửa bước này.');
     return;
   }
   const step = {status,progress:percentFor(status,Number(fields.progress.value)),notes:fields.notes.value.trim(),link,skillUrl,script:currentStep === 0 ? $('production-script').value.trim() : undefined};
@@ -482,6 +504,7 @@ $('flow-shortcut').addEventListener('click',() => {
   const project = projects.find(item => item.id === currentProject);
   if (!project) return;
   stepDialog.close();
+  if (project.flowStyle) { flowInbox.open(project.id); return; }
   openStep(project,0);
   $('flow-settings').open = true;
 });

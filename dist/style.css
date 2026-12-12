@@ -136,3 +136,33 @@ dialog a{color:var(--teal);font-size:.9rem}
 .topic-options label{flex:1 1 225px;margin:0}
 #short-openai-status{margin:.5rem 0 1rem}
 #row-preview video{max-height:68dvh;object-fit:contain}
+
+/* A dedicated local image set for each Flow production. */
+.inbox-row{grid-column:1/-1;justify-self:start}
+.topic-options label{display:grid;gap:6px;min-width:0}
+.topic-options select{width:100%}
+#inbox{margin-top:18px;padding:18px;background:#f6faf9;border:1px solid #c6dfd7;border-radius:12px}
+#inbox h3{margin:0;font-size:1.08rem;line-height:1.4;overflow-wrap:anywhere}
+.inbox-heading,.inbox-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inbox-heading{justify-content:space-between;margin-bottom:14px}
+#inbox-details{margin:2px 0 0}
+#inbox p,.inbox-guide,.inbox-actions,#inbox-status,#inbox-scenes{font-size:.925rem;line-height:1.5}
+.inbox-guide{margin-top:8px;max-width:800px}
+.inbox-guide summary,#inbox-scenes summary{cursor:pointer;color:var(--teal);font-weight:600}
+#inbox-status{color:#124f44;font-weight:600;margin:12px 0;overflow-wrap:anywhere}
+#inbox-scenes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#inbox-scenes li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#inbox-scenes li p{margin:0;color:#233e38;overflow-wrap:anywhere}
+#inbox-scenes li strong{color:var(--teal)}
+#inbox-scenes li details{margin-top:auto}
+#inbox-scenes textarea{width:100%;resize:vertical;margin-top:6px;line-height:1.5}
+#inbox-scenes li button{align-self:start;font-size:.875rem}
+#inbox-scenes img{width:100%;max-height:220px;object-fit:contain;background:var(--soft);border-radius:6px}
+#inbox button:disabled,#topic-run:disabled{opacity:.65;cursor:default}
+#inbox-saved{margin-top:14px}
+#topic-output{flex-wrap:wrap}
+@media(max-width:780px){#inbox-scenes{grid-template-columns:1fr}#inbox{padding:12px}.inbox-actions{align-items:stretch}.inbox-actions button,.inbox-actions a{white-space:normal;text-align:center;flex:1 0 100%}}
+
+#inbox .inbox-pair{display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-size:.925rem;font-weight:600;cursor:pointer;line-height:1.45}
+.inbox-pair input{width:17px;height:17px;accent-color:var(--teal);margin:2px 0 0;flex:none}
+#topic-form:has(#inbox-style-label:not([hidden])){max-width:880px}

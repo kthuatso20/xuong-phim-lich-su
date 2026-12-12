@@ -159,6 +159,15 @@ function topicWorkflowControls() {
   const selected=profileWorkflow(activeChannel);
   const short=isShort();
   $('short-style-label').hidden=!short;
+  const inbox=$('topic-format').value==='flow';
+  $('inbox-aspect-label').hidden=$('inbox-style-label').hidden=!inbox;
+  if (inbox) {
+    $('topic-input-label').textContent='Chủ đề lịch sử';
+    $('topic-input').placeholder='Ví dụ: Hà Nội 1995';
+    topicRun.textContent='Chuẩn bị 3 cảnh';
+    $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và 3 prompt. Bạn tạo ảnh trong Google Flow. Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
+    return;
+  }
   if (short) {
     $('topic-input-label').textContent='Chủ đề lịch sử';
     $('topic-input').placeholder='Ví dụ: The Berlin Airlift';
@@ -201,6 +210,11 @@ topicForm.addEventListener('submit',async event=>{
     topicState.textContent=productionJob ? 'Một video đang được dựng.' : 'Hãy nhập chủ đề.';
     return;
   }
+  if ($('topic-format').value==='flow') {
+    await flowInbox.create(topic,activeChannel);
+    return;
+  }
+  flowInbox.dismiss();
   const short=isShort();
   const style=chosenShortStyle();
   const channelId=activeChannel;
@@ -284,6 +298,7 @@ topicForm.addEventListener('submit',async event=>{
     setStage(6);
     topicState.textContent='Đã dựng xong. Bạn có thể xem và tải video.';
     topicResultId=project.id;
+    $('topic-source').hidden=false;
     $('topic-source').href=record.source;
     $('topic-youtube').hidden=!short;
     topicOutput.hidden=false;
