@@ -20,3 +20,9 @@
 #film-options .film-checks{margin-top:16px}
 #film-work #film-list label{display:block;margin:15px 0}
 #film-work #film-list textarea{display:block;margin:6px 0;width:100%}
+.film-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:7px}
+.film-board button{background:#ecf5f0;padding:10px;border-radius:8px;text-align:left}
+.film-board button:hover,.film-board button:focus{background:#cde8dc}
+#film-scale-note{font-size:13px;color:#46605a}
+#film-factions{background:white;border-radius:8px;padding:14px}
+#film-factions textarea{width:100%}

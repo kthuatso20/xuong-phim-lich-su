@@ -189,7 +189,7 @@ function topicWorkflowControls() {
     $('topic-input-label').textContent='Chủ đề hoặc tên phim';
     $('topic-input').placeholder='The Berlin Airlift';
     topicRun.textContent='Bắt đầu sản xuất';
-    $('topic-workflow-summary').textContent='Bản dựng 12 hình/giây lưu trên trình duyệt sau mỗi 30 giây. Cần Chrome hoặc Edge trên máy tính và đủ dung lượng. Kiểm tra lại nguồn trước khi đăng. Mô hình 3D minh họa vận chuyển thế kỷ 20.';
+    $('topic-workflow-summary').textContent='Bản dựng 12 hình/giây lưu trên trình duyệt sau mỗi 30 giây. Cần Chrome hoặc Edge trên máy tính và đủ dung lượng. Kiểm tra lại nguồn trước khi đăng. Chọn mẫu Gettysburg để xem địa hình và so sánh hai phía.';
     return;
   }
   if(isMotion()){

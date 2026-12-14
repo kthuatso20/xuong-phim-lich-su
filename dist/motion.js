@@ -101,6 +101,14 @@ export function createMotion(record,w=720,h=1280){
  }
  person(0,2.1,red,true);person(-2,4,green,false);person(3,3,blue,true);person(5,1,gold,false);
  for(let i=0;i<5;i++)crate(S,4+i%3*1.05,.41+Math.floor(i/3)*.79,1);
+ const fleet=[],convoy=[];
+ if(record.documentary&&record.scale){
+  const units=record.scale>=480?6:record.scale>=240?4:2;
+  for(let j=0;j<units;j++){
+   const truckCopy=truck.clone();S.add(truckCopy);convoy.push(truckCopy);
+   if(air){const craft=plane.clone();S.add(craft);fleet.push(craft);}
+  }
+ }
  const clamp=x=>Math.max(0,Math.min(1,x));
  return {draw(ctx,t,index,duration){
   const time=t*30/duration,shot=Math.min(5,Math.floor(time/5)),u=time/5-shot;
@@ -109,6 +117,15 @@ export function createMotion(record,w=720,h=1280){
   clouds.forEach((o,i)=>o.position.x=i*7-42+t*.22);
   const tx=(time+1)%10*2.75-13;
   truck.position.set(tx,0,-2);wheels.forEach(o=>o.rotation.z=-tx/.52);
+  convoy.forEach((o,j)=>{
+   o.position.set(tx+(j%2?1:-1)*(Math.floor(j/2)+1)*7,0,-4.35);
+   wheels.forEach(w=>o.children[truck.children.indexOf(w)].rotation.z=w.rotation.z);
+  });
+  fleet.forEach((o,j)=>{
+   o.position.copy(plane.position);o.position.x+=(j%2?1:-1)*(Math.floor(j/2)+1)*10;
+   o.position.z-=10+Math.floor(j/2)*8;o.position.y+=Math.sin(t+j)*.72+1.4;
+   o.rotation.copy(plane.rotation);props.forEach(r=>o.children[plane.children.indexOf(r)].rotation.x=t*26);
+  });
   people.forEach(({p,body,legs,arms,load,x,z},i)=>{
    const sign=i%2?-1:1,dist=((time+i*3)%10-5)*1.32;
    p.position.set(sign*dist+x,0,z);p.rotation.y=sign*1.05;
@@ -131,6 +148,9 @@ export function createMotion(record,w=720,h=1280){
   }else view(8-13*u,6+3*u,14,0,1,0);
   people[1].p.visible=shot!==4&&shot!==3&&shot!==0;
   if(record.documentary){
+   if(index%4===2)view(tx+9-18*u,11+Math.cos(index)*3,17,tx,1,-2);
+   else if(index%4===1&&air)view(px+12,py+11,14-u*5,px,py,-9);
+   else if(index%4===3)view(12-u*20,17+u*9,9,0,1,-3);
    C.position.y+=Math.sin(index*1.32)*.68;
    sun.intensity=1.8+Math.cos(index)*.8;
    sun.position.x=Math.sin(index*7)*7;

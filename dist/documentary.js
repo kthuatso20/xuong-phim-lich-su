@@ -41,11 +41,15 @@ const films=(()=>{
   const custom=f('text').value.trim();
   if(custom&&f('source').value&&!/^https?:\/\//i.test(f('source').value))throw Error('Liên kết nguồn phải bắt đầu bằng https hoặc http.');
   if(custom)return {title,source:f('source').value,credit:'User script',sections:custom.split(/\n+/).map((text,i)=>({title:'Part '+(i+1),text}))};
+  if(/^(the |tran |battle of )?gettysburg( 1863)?$/.test(basicTopic(title))){
+   const data=await (await fetch('documentary/gettysburg.json')).json();
+   return {...data,getty:true,title:'Battle of Gettysburg',source:'https://en.wikipedia.org/w/index.php?oldid=1390513252',credit:wikiCredit};
+  }
   if(/^(the )?(berlin airlift|berlin blockade|cau khong van berlin)( 1948.*)?$/.test(basicTopic(title))){
    return {title:'The Berlin Airlift',berlin:true,credit:wikiCredit,source:'https://en.wikipedia.org/w/index.php?oldid=1388667202',sections:await (await fetch('documentary/berlin.json')).json()};
   }
   const record=await researchTopic(title);
-  const search={prop:'extracts|info|images',explaintext:1,inprop:'url',imlimit:50,redirects:1};
+  const search={prop:'extracts|info|images',explaintext:1,inprop:'url',imlimit:100,redirects:1};
   let pages=await wiki('en',{...search,titles:record.source.includes('/wiki/')?decodeURIComponent(record.source.split('/wiki/')[1]):record.title});
   let page=pages.find(p=>p.extract);
   if(!page){
@@ -106,12 +110,13 @@ const films=(()=>{
  async function photos(record){
   if(!f('photo').checked)return [];
   const uploads=[...f('files').files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  if(uploads.length>20||uploads.some(b=>b.size>10000000))throw Error('Tối đa 20 ảnh, mỗi ảnh dưới 10 MB.');
+  if(uploads.length>60||uploads.some(b=>b.size>10000000))throw Error('Tối đa 60 ảnh, mỗi ảnh dưới 10 MB.');
   if(uploads.length)return uploads.map(blob=>({blob,credit:blob.name,source:'User archive'}));
+  if(record.getty)return record.photos;
   if(record.berlin)return berlinFiles.map((name,i)=>({url:'documentary/'+i+'.jpg',credit:'U.S. Government · Public domain',source:'https://commons.wikimedia.org/wiki/File:'+name}));
   if(!record.images?.length)return [];
   try{
-   const q=new URLSearchParams({action:'query',origin:'*',format:'json',formatversion:2,prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:960,titles:record.images.slice(0,20).join('|')});
+   const q=new URLSearchParams({action:'query',origin:'*',format:'json',formatversion:2,prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:1080,titles:record.images.slice(0,40).join('|')});
    const r=await fetch('https://commons.wikimedia.org/w/api.php?'+q,{signal:AbortSignal.timeout(16000)});
    const infos=(await r.json()).query.pages.map(p=>p.imageinfo?.[0]).filter(i=>i?.thumburl&&/^(public domain|cc0)$/i.test(i.extmetadata?.LicenseShortName?.value));
    return (await Promise.all(infos.map(async i=>{
@@ -119,13 +124,42 @@ const films=(()=>{
    }))).filter(Boolean);
   }catch{return [];}
  }
+ function comparison(record){
+  const type=f('compare').value,count=+f('scale').value;
+  if(type==='off')return null;
+  if(type==='custom'){
+   const names=[f('blue').value.trim(),f('red').value.trim()],text=[f('blueinfo').value.trim(),f('redinfo').value.trim()],source=f('cite').value.trim();
+   if([...names,...text].some(x=>!x)||!/^https?:\/\//i.test(source))throw Error('Nhập tên, nhận định của hai bên và liên kết nguồn trong phần so sánh.');
+   return {kind:'custom',count,names,source,cards:[{label:f('place').value||'Opposing sides',text}]};
+  }
+  if(record.getty)return {kind:'getty',count,names:['UNION','CONFEDERACY'],source:'https://www.battlefields.org/learn/civil-war/battles/gettysburg',cards:[
+    {label:'ESTIMATED FORCES ENGAGED',text:['Army of the Potomac','Army of Northern Virginia'],values:[93921,71699]},
+    {label:'CAMPAIGN OBJECTIVES',text:['Protect Washington and Baltimore while confronting the invasion.','Carry the campaign into Pennsylvania and relieve pressure on Virginia.']},
+    {label:'JULY 1   /   GETTYSBURG',text:['Union units fell back through town and regrouped on Cemetery Hill.','Confederate forces held the town by the end of the first day.']},
+    {label:'JULY 2   /   THE HEIGHTS',text:['Union forces retained Little Round Top and the main ridge.','Confederate gains at the Peach Orchard came at a high cost.']},
+    {label:'JULY 3   /   CEMETERY RIDGE',text:['The Union center held despite a brief breach.','The advance known as Pickett’s Charge ended in retreat.']},
+    {label:'ESTIMATED CASUALTIES   /   NOT DEATHS',text:['Killed, wounded or missing','Killed, wounded or missing'],values:[23049,28063]},
+    {label:'OUTCOME',text:['The Union victory ended the immediate threat to Pennsylvania.','The Army of Northern Virginia withdrew. The war continued for nearly two more years.']}
+   ]};
+  if(record.berlin)return {kind:'berlin',count,names:['WESTERN ALLIES','SOVIET UNION'],source:'https://history.state.gov/milestones/1945-1952/berlin-airlift',cards:[
+   {label:'BERLIN   /   1948',text:['The Western Allies maintained a presence in their sectors of Berlin.','The Soviet Union controlled the surrounding occupation zone.']},
+   {label:'JUNE 1948   /   ACCESS',text:['The United States and Britain began flying supplies to West Berlin.','Soviet authorities blocked surface access to West Berlin.']},
+   {label:'WINTER   /   1948–49',text:['Weather and the demand for coal strained the airlift.','The blockade failed to force the Western Allies out of the city.']},
+   {label:'MAY 1949   /   OUTCOME',text:['The airlift continued into September to build up reserves.','The Soviet Union lifted the blockade on May 12.']}
+  ]};
+  return null;
+ }
+ function sideReport(d){
+  const s=d.sides;if(!s)return '';
+  return [s.source,...(s.kind==='getty'?['Elevation • AWS Terrain Tiles · USGS · https://registry.opendata.aws/terrain-tiles/','Figures and positions are illustrative. Counts are estimates from American Battlefield Trust.']:[]),...s.cards.map(card=>card.label+'\n'+s.names.map((name,k)=>name+' — '+(card.values?card.values[k]+' · ':'')+card.text[k]).join('\n'))].join('\n');
+ }
  function report(d){
-  return [d.title,d.source,d.credit,'Map · Natural Earth, current borders',...d.photos.map(x=>x.credit+' · '+x.source),'',...d.parts.map(p=>stamp(p.time)+'  '+p.heading+'\n'+p.text+'\n')].join('\n');
+  return [d.title,d.source,d.credit,sideReport(d),'Map · Natural Earth, current borders',...d.photos.map(x=>x.credit+' · '+x.source),'',...d.parts.map(p=>stamp(p.time)+'  '+p.heading+'\n'+p.text+'\n')].join('\n');
  }
  function summary(d){
   f('title').textContent=d.title;f('list').textContent=report(d);
   f('progress').value=d.done/d.parts.length*100;
-  f('summary').textContent=[stamp(d.parts.length*30)+'  ·  '+d.res+'p  ·  '+d.parts.length*4+' cảnh',d.done+' / '+d.parts.length+' đoạn đã lưu  ·  '+d.photos.length+' ảnh tư liệu',words(d.parts.map(p=>p.text).join(' ')).length+' từ  ·  '+d.voice,...(d.warning?[d.warning]:[]),'Đã lọc trùng và trích mốc năm. Cần đối chiếu sự kiện, ảnh và bản quyền trước khi đăng.',d.source||'Kịch bản riêng'].join('\n');
+  f('summary').textContent=[stamp(d.parts.length*30)+'  ·  '+d.res+'p  ·  '+d.parts.length*(d.pace||4)+' cảnh',d.done+' / '+d.parts.length+' đoạn đã lưu  ·  '+d.photos.length+' ảnh tư liệu',...(d.sides?[d.sides.names.join(' / ')+' · '+d.sides.cards.length+' đối chiếu']:[]),words(d.parts.map(p=>p.text).join(' ')).length+' từ  ·  '+d.voice,...(d.warning?[d.warning]:[]),'Đã lọc trùng và trích mốc năm. Cần đối chiếu sự kiện, ảnh và bản quyền trước khi đăng.',d.source||'Kịch bản riêng'].join('\n');
  }
  function projectStage(d,step,err=false){
   const next=projects.map(p=>p.id!==d.id?p:{...p,steps:p.steps.map((v,i)=>i>=6?v:{...v,status:i<step?'done':i===step?(err?'review':'active'):'pending',progress:i<step?100:i===step?Math.floor(d.done*99/d.parts.length):0})});
@@ -138,13 +172,14 @@ const films=(()=>{
   const channelId=activeChannel,n=Number(f('min').value)*2;
   try{
    stage(0,'Đang tìm tài liệu…');const record=await research(title);check();
-   stage(1,'Kiểm tra nguồn và trích năm…');const parts=plan(record,n);
+   stage(1,'Kiểm tra nguồn và trích năm…');const sides=comparison(record);
+   const parts=record.getty&&n===1?[{text:'In July 1863, two armies met at Gettysburg. The Union brought about ninety four thousand men. The Confederacy brought about seventy two thousand. On the first day, Union forces fell back through town. On the second, they held Little Round Top. On the third, the Confederate advance at Cemetery Ridge failed. The invasion of Pennsylvania was over.',heading:'July 1–3 · Pennsylvania',years:['1863'],time:0}]:plan(record,n);
    stage(2,'Chuẩn bị lời dẫn…');
    const p=emptyProject(crypto.randomUUID(),record.title.slice(0,120),Math.ceil(n/2),'Tiếng Anh','');
    p.documentary=true;p.channelId=channelId;
    Object.assign(p.steps[0],{script:parts.map(x=>x.text).join('\n'),link:record.source,notes:record.credit,status:'done',progress:100});
    stage(3,'Đang chia cảnh…');
-   const d={id:p.id,title:p.title,parts,source:record.source,credit:record.credit,done:0,res:+f('res').value,voice:f('voice').value,model:f('3d').checked,map:f('map').checked,sub:f('sub').checked,music:f('music').checked,yt:f('yt').checked};
+   const d={id:p.id,title:p.title,parts,pace:+f('pace').value,sides,scale:+f('scale').value,source:record.source,credit:record.credit,done:0,res:+f('res').value,voice:f('voice').value,model:f('3d').checked,map:f('map').checked,sub:f('sub').checked,music:f('music').checked,yt:f('yt').checked};
    stage(4,'Chuẩn bị cảnh…');stage(5,'Đang tìm ảnh tư liệu có giấy phép…');d.photos=await photos(record);check();
    if(!d.photos.length&&f('photo').checked)d.warning='Không tìm được ảnh đủ điều kiện. Dùng cảnh minh họa.';
    await access(p.id,d);
@@ -155,13 +190,13 @@ const films=(()=>{
   }catch(e){say(e.message);}finally{lock();buttons();}
  }
  async function preview(d){
-  const m=await import('./film-render.mjs');const scene=await m.design(d);
+  const m=await import('./film-render.mjs?v=9');const scene=await m.design(d);
   try{scene.draw(f('canvas'),0,1.5,'');}finally{scene.close();}
  }
  async function run(d){
   lock(d.id);
   try{
-   const m=await import('./film-render.mjs');projectStage(d,2);
+   const m=await import('./film-render.mjs?v=9');projectStage(d,2);
    const blob=await m.render(d,{stage,access,check,screen:f('canvas'),commit:async()=>{
     await access(d.id,d);summary(d);projectStage(d,4);
    }});
@@ -215,11 +250,42 @@ const films=(()=>{
    });
    action('Lên lịch YouTube',()=>publish(d));
   }
-  action('Kịch bản và nguồn',()=>download(new Blob([report(d)],{type:'text/plain'}),'sources.txt'));
-  action('Ảnh bìa',async()=>{const m=await import('./film-render.mjs');download(await m.cover(d),'thumbnail.jpg');});
-  action('Gói dựng trên máy',async()=>{lock(d.id);
+  action('Xem các cảnh',async()=>{
+   const m=await import('./film-render.mjs?v=9');
+   const scene=await m.design({...d,res:720});
    try{
-    const m=await import('./film-render.mjs');
+    if(active!==d||productionJob)return;
+    const panel=f('list');panel.parentElement.open=true;panel.replaceChildren();
+    const grid=el('div','film-board');panel.append(grid);
+    const names={wide:'Toàn cảnh',orbit:'Máy quay vòng',track:'Bám theo đoàn',top:'Từ trên cao',column:'Đội hình cột',hold:'Góc thấp',split:'Hai nhóm',withdraw:'Lùi xa',fan:'Góc chéo',photo:'Tư liệu',compare:'Hai phía',quote:'Lời dẫn',timeline:'Mốc thời gian',number:'Số liệu',map:'Bản đồ',air:'Trên không',flight:'Bay qua',walk:'Đi bộ',carry:'Chuyển hàng',lorry:'Xe tải',sky:'Góc rộng'};
+    const pace=d.pace||4;
+    for(const [j,shot] of scene.order.entries()){
+     const button=el('button','quiet',stamp(Math.floor(j*30/pace))+' · '+names[shot.type]);
+     if(shot.card)button.title=shot.card.label;
+     button.type='button';button.onclick=async()=>{
+      if(productionJob||active!==d)return;
+      const view=await m.design({...d,res:720});
+      try{if(active===d&&!productionJob)view.draw(f('canvas'),Math.floor(j/pace),(j%pace+.5)*30/pace,'');}
+      finally{view.close();}
+     };
+     grid.append(button);
+    }
+    panel.append(el('p','',report(d)));
+   }finally{scene.close();}
+  });
+  action('Kịch bản và nguồn',()=>download(new Blob([report(d)],{type:'text/plain'}),'sources.txt'));
+  action('Ảnh bìa',async()=>{const m=await import('./film-render.mjs?v=9');download(await m.cover(d),'thumbnail.jpg');});
+  if(d.sides&&d.sides.kind!=='berlin'){
+   if(d.ready)action('Gói phim và nguồn',async()=>{
+    const {ZipWriter,BlobReader,BlobWriter}=await import('./vendor/zip-native-2.25.1.mjs');
+    const writer=new ZipWriter(new BlobWriter('application/zip'),{level:0,useWebWorkers:false});
+    await writer.add('film.mp4',new BlobReader(await studioProduction.read(d.id)));
+    await writer.add('sources.txt',new BlobReader(new Blob([report(d)])));
+    download(await writer.close(),'film.zip');
+   });
+  }else action('Gói dựng trên máy',async()=>{lock(d.id);
+   try{
+    const m=await import('./film-render.mjs?v=9');
     download(await m.bundle(d,report(d),{stage,check}),'studio.zip');
     say('Đã xuất gói. Giải nén và xem README.txt để chạy Blender và FFmpeg.');
    }finally{lock();buttons();}});
@@ -234,13 +300,16 @@ const films=(()=>{
  }
  const remove=id=>access(id,null);
  f('stages').replaceChildren(...stages.map(x=>el('li','',x)));
- f('demo').onclick=()=>{$('topic-input').value='The Berlin Airlift';f('text').value='';f('source').value='';f('files').value='';};
+ f('compare').onchange=()=>{f('factions').hidden=f('compare').value!=='custom';};
+ f('getty').onclick=()=>{f('demo').click();$('topic-input').value='Battle of Gettysburg';f('3d').checked=true;};
+ f('demo').onclick=()=>{f('compare').value='auto';f('compare').onchange();$('topic-input').value='The Berlin Airlift';f('text').value='';f('source').value='';f('files').value='';};
   f('min').querySelectorAll('option').forEach(o=>{if(o.value!=='0.5'){const n=o.value;o.value=n;o.textContent=n+' phút';}});
  f('stop').onclick=()=>{stop=true;say('Đang dừng…');};
+ if(location.hash==='#hai-phia'){$('topic-format').value='film';topicWorkflowControls();f('getty').click();f('min').value='0.5';f('res').value='720';f('options').scrollIntoView();}
  if(location.hash==='#phim-dai'){$('topic-format').value='film';topicWorkflowControls();f('demo').click();f('options').scrollIntoView();}
  async function description(id){
   const d=await access(id);if(!d)return '';
-  return [d.title,'Illustrated history · 3D scenes are reconstructions.',...d.parts.filter((p,i)=>!i||p.heading!==d.parts[i-1].heading).map(p=>stamp(p.time)+' '+p.heading),'','Sources and credits',d.source,d.credit,'Natural Earth · present-day borders',...d.photos.filter(p=>p.source.startsWith('https:')).map(p=>p.credit+' · '+p.source)].join('\n').slice(0,5000);
+  return [d.title,'Illustrated history · 3D scenes are reconstructions.',...d.parts.filter((p,i)=>!i||p.heading!==d.parts[i-1].heading).map(p=>stamp(p.time)+' '+p.heading),'','Sources and credits',d.source,d.credit,d.sides?.source||'',d.sides?.kind==='getty'?'AWS Terrain Tiles / USGS · positions illustrative':'','Natural Earth · present-day borders',...d.photos.filter(p=>p.source.startsWith('https:')).map(p=>p.credit+' · '+p.source)].join('\n').slice(0,5000);
  }
  return {start,open,remove,description};
 })();
