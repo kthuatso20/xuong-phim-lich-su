@@ -1,5 +1,5 @@
 {
- "manifest_version":3, "version":"0.3.0",
+ "manifest_version":3, "version":"0.4.0",
  "name":"Xưởng phim · Google Flow (thử nghiệm)",
  "description":"Gửi 3–12 mô tả từ Xưởng phim sang dự án Flow đã chọn và chuyển ảnh về tab gốc.",
  "permissions":["storage"],

@@ -190,7 +190,7 @@ function topicWorkflowControls() {
     const n=$('inbox-count').value||3;
     const auto=topicRun.dataset.flowAuto==='yes';
     topicRun.textContent=auto?'Tạo '+n+' ảnh trong Flow và dựng':'Chuẩn bị '+n+' cảnh';
-    $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và '+n+' prompt. '+(auto?'Chọn trước Hình ảnh ×1 và kiểm tra chi phí trong Flow. Bấm tạo sẽ gửi lần lượt, không hỏi lại.':'Dùng tiện ích Chrome 0.3 để gửi tự động.')+' Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
+    $('topic-workflow-summary').textContent='Xưởng phim soạn lời dẫn và '+n+' prompt. '+(auto?'Chọn trước Hình ảnh ×1 và kiểm tra chi phí trong Flow. Bấm tạo sẽ gửi lần lượt, không hỏi lại.':'Dùng tiện ích Chrome 0.4 để gửi tự động.')+' Khi nhận đủ ảnh, Xưởng phim tự ghép giọng tiếng Anh và phụ đề.';
     return;
   }
   if (short) {
