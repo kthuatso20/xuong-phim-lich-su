@@ -183,6 +183,15 @@ function topicWorkflowControls() {
   $('inbox-count-label').hidden=!inbox||direct;
   $('motion-panel').hidden=!isMotion();
   $('inbox-aspect').options?.[1] && ($('inbox-aspect').options[1].textContent=isMotion()?'Video ngang · 30 giây · 16:9':'Video ngang · 16:9');
+  const film=$('topic-format').value==='film';
+  $('film-options').hidden=!film;
+  if(film){
+    $('topic-input-label').textContent='Chủ đề hoặc tên phim';
+    $('topic-input').placeholder='The Berlin Airlift';
+    topicRun.textContent='Bắt đầu sản xuất';
+    $('topic-workflow-summary').textContent='Bản dựng 12 hình/giây lưu trên trình duyệt sau mỗi 30 giây. Cần Chrome hoặc Edge trên máy tính và đủ dung lượng. Kiểm tra lại nguồn trước khi đăng. Mô hình 3D minh họa vận chuyển thế kỷ 20.';
+    return;
+  }
   if(isMotion()){
     $('short-style-label').hidden=true;
     $('inbox-aspect-label').hidden=false;
@@ -257,6 +266,7 @@ topicForm.addEventListener('submit',async event=>{
     topicState.textContent=productionJob ? 'Một video đang được dựng.' : 'Hãy nhập chủ đề.';
     return;
   }
+  if ($('topic-format').value==='film'){await films.start(topic);return;}
   if (['flow','direct'].includes($('topic-format').value)) {
     try {await flowInbox.create(topic,activeChannel,$('topic-format').value==='direct');}
     finally {document.dispatchEvent(new Event('flow-prepared'));}

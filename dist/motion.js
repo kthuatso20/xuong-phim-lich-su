@@ -130,7 +130,13 @@ export function createMotion(record,w=720,h=1280){
    view(follow.x+3.45-u*2,1.6+u,7.65,follow.x,1.28,2.1);
   }else view(8-13*u,6+3*u,14,0,1,0);
   people[1].p.visible=shot!==4&&shot!==3&&shot!==0;
+  if(record.documentary){
+   C.position.y+=Math.sin(index*1.32)*.68;
+   sun.intensity=1.8+Math.cos(index)*.8;
+   sun.position.x=Math.sin(index*7)*7;
+  }
   R.render(S,C);ctx.drawImage(R.domElement,0,0,w,h);
+  if(record.documentary)return;
   const grad=ctx.createLinearGradient(0,0,0,h*.27);grad.addColorStop(0,'rgba(12,27,46,.68)');grad.addColorStop(1,'rgba(12,27,46,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h*.27);
   ctx.fillStyle='#ffcd64';ctx.fillRect(w*.07,h*.079,44,5);ctx.fillStyle='white';ctx.font='bold 25px sans-serif';
   ctx.fillText(record.title.toUpperCase(),w*.07,h*.116,w*.86);

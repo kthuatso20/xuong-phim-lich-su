@@ -102,9 +102,9 @@ function normalize(project) {
   const steps = project.steps.map(step => {
     if (!step || !Object.hasOwn(statuses,step.status)) throw new Error('Invalid step');
     const percent = Number.isInteger(step.progress) ? Math.max(0,Math.min(99,step.progress)) : 0;
-    return {status:step.status, progress:percentFor(step.status,percent), notes:typeof step.notes === 'string' ? step.notes.slice(0,4000) : '',link:webUrl(step.link),skillUrl:githubUrl(step.skillUrl),script:typeof step.script === 'string' ? step.script.slice(0,12000) : ''};
+    return {status:step.status, progress:percentFor(step.status,percent), notes:typeof step.notes === 'string' ? step.notes.slice(0,4000) : '',link:webUrl(step.link),skillUrl:githubUrl(step.skillUrl),script:typeof step.script === 'string' ? step.script.slice(0,64000) : ''};
   });
-  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.direct===true && project.flowStyle ? {direct:true} : {}),...(project.flowStyle==='brick' || project.flowStyle==='photo' ? {flowStyle:project.flowStyle,flowCount:!project.direct&&Number.isInteger(project.flowCount)&&project.flowCount>=3&&project.flowCount<=12?project.flowCount:3} : {}),...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
+  return {...emptyProject(project.id,project.title.trim().slice(0,120),project.minutes,project.language === 'Tiếng Việt' ? 'Tiếng Việt' : 'Tiếng Anh',coverAssets.includes(project.cover) ? project.cover : webUrl(project.cover)),channelId:typeof project.channelId === 'string' ? project.channelId : '',...(project.documentary===true?{documentary:true}:{}),...(project.direct===true && project.flowStyle ? {direct:true} : {}),...(project.flowStyle==='brick' || project.flowStyle==='photo' ? {flowStyle:project.flowStyle,flowCount:!project.direct&&Number.isInteger(project.flowCount)&&project.flowCount>=3&&project.flowCount<=12?project.flowCount:3} : {}),...(project.short===true ? {short:true,shortStyle:normalizedShortStyle(project.shortStyle)} : {}),steps};
 }
 function progressFor(project) {
   return Math.floor(project.steps.reduce((total,step) => total + step.progress,0)/stages.length);
@@ -217,6 +217,10 @@ function renderProject(project) {
     inboxButton.type='button';
     inboxButton.addEventListener('click',()=>flowInbox.open(project.id));
     intro.append(inboxButton);
+  }
+  if(project.documentary){
+    const b=el('button','quiet','Hồ sơ phim dài');
+    b.type='button';b.onclick=()=>films.open(project.id);intro.append(b);
   }
   article.append(intro,list);
   if (project.steps[4].status === 'done' || project.steps[4].link || project.steps[5].status === 'done') {
@@ -390,6 +394,7 @@ videoForm.addEventListener('submit',event => {
   if (original) {
     project.steps = original.steps;
     if (original.flowStyle) Object.assign(project,{flowStyle:original.flowStyle,flowCount:original.flowCount||3});
+    if(original.documentary)project.documentary=true;
     if (original.direct) project.direct=true;
     if (original.short) Object.assign(project,{short:true,shortStyle:normalizedShortStyle(original.shortStyle)});
   }
@@ -423,6 +428,7 @@ $('delete-video').addEventListener('click',async () => {
   }
   try {
     await studioProduction.remove(project.id);
+    if(project.documentary){await films.remove(project.id);if(!productionJob)$('film-work').hidden=true;}
     notify('Đã xóa video khỏi Xưởng phim.');
   } catch {
     notify('Đã xóa khỏi danh sách. Trình duyệt chưa xóa được tệp bản dựng.');

@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="style.css?v=6">
 <script src="channel-workflow.js?v=2" defer></script>
 <script src="short-workflow.js?v=3" defer></script>
-<script src="production.js?v=10" defer></script>
-<script src="app.js?v=7" defer></script>
+<script src="production.js?v=11" defer></script>
+<script src="app.js?v=8" defer></script>
 <script src="flow-archive.js" defer></script>
-<script src="youtube.js" defer></script>
-<script src="topic.js?v=9" defer></script>
+<script src="youtube.js?v=2" defer></script>
+<script src="topic.js?v=10" defer></script>
 <script src="flow-inbox.js?v=3" defer></script>
 <script src="skill-lab.js" defer></script>
+<link rel="stylesheet" href="documentary.css?v=1">
+<script src="documentary.js?v=1" defer></script>
 </head>
 <body>
 <header class="top"><div class="shell brand"><span class="brand-icon" aria-hidden="true">▤</span><strong>Xưởng phim Lịch Sử</strong><span class="brand-side">Quản lý sản xuất</span></div></header>
@@ -50,6 +52,7 @@
       <div class="topic-options">
         <label>Quy trình<select id="topic-format">
           <option value="direct">Tạo trực tiếp tại Xưởng phim</option>
+          <option value="film">Phim tài liệu 3D · 10–30 phút</option>
           <option value="motion">Hoạt hình 3D tự động · 30 giây</option>
           <option value="channel">Theo hồ sơ kênh</option>
           <option value="short">Shorts 30 giây · 9:16</option>
@@ -73,11 +76,40 @@
       </div>
       <label id="direct-options" class="inbox-pair" hidden><input type="checkbox" id="direct-pair"> Dựng cả bản dọc và bản ngang</label>
       <p id="short-openai-status" role="status" hidden><span id="short-openai-message"></span> <a id="short-openai-signin" href="/signin-with-chatgpt?return_to=/" target="_top" hidden>Đăng nhập ChatGPT</a></p>
+      <section id="film-options" hidden>
+        <div class="film-line"><strong>Phim tài liệu lịch sử</strong><button type="button" class="quiet" id="film-demo">Dùng mẫu Berlin 1948–1949</button></div>
+        <div class="film-grid">
+        <label>Thời lượng<select id="film-min"><option>10</option><option>15</option><option>20</option><option>30</option><option value="0.5">Thử 30 giây</option></select></label>
+        <label>Video ngang · 16:9<select id="film-res"><option value="1080">Full HD · 1080p</option><option value="720">HD · 720p</option></select></label>
+        <label>Giọng tiếng Anh<select id="film-voice"><option value="kokoro">Kokoro · Mỹ</option><option value="local">eSpeak · trên máy</option></select></label>
+        <label>Chế độ<select id="film-mode"><option value="auto">Tự dựng đến MP4</option><option value="plan">Dừng để xem kịch bản</option></select></label>
+        </div>
+        <div class="film-checks">
+        <label><input id="film-3d" type="checkbox" checked> Lắp ghép 3D</label>
+        <label><input id="film-map" type="checkbox" checked> Bản đồ</label>
+        <label><input id="film-photo" type="checkbox" checked> Ảnh tư liệu</label>
+        <label><input id="film-sub" type="checkbox" checked> Phụ đề</label>
+        <label><input id="film-music" type="checkbox" checked> Nhạc nền</label>
+        <label><input id="film-yt" type="checkbox"> Mở lịch đăng sau QA</label>
+        </div>
+        <details><summary>Dùng kịch bản riêng và ảnh của bạn</summary>
+        <label>Lời dẫn tiếng Anh · khoảng 125 từ/phút, mỗi đoạn một mốc<textarea id="film-text" rows="6" maxlength="64000"></textarea></label>
+        <label>Liên kết nguồn<input id="film-source" type="url" placeholder="https://…"></label>
+        <label>Ảnh có quyền sử dụng · tối đa 20 ảnh theo thứ tự tên<input type="file" id="film-files" multiple accept="image/jpeg,image/png,image/webp"></label></details>
+      </section>
       <label id="topic-input-label" for="topic-input">Chủ đề lịch sử</label>
       <div class="topic-input-row"><input id="topic-input" required maxlength="120" placeholder="Ví dụ: Apollo 11"><button id="topic-run" class="primary">Tạo video tự động</button></div>
     </form>
     <p id="topic-workflow-summary"></p>
     <div id="motion-panel" class="exchange" hidden><button class="secondary" type="button" id="motion-example">Điền chủ đề Cầu không vận Berlin</button><a href="berlin-motion.mp4" target="_blank" rel="noopener" class="quiet">Xem phim mẫu 30 giây</a><a href="berlin-motion.mp4" download class="quiet">Tải MP4</a></div>
+    <section id="film-work" hidden>
+      <div class="film-line"><strong id="film-title"></strong><button class="quiet" id="film-stop">Tạm dừng</button></div>
+      <progress id="film-progress" max="100" value="0"></progress>
+      <p id="film-state" role="status"></p><ol id="film-stages"></ol>
+      <div class="film-grid"><canvas width="640" height="360" id="film-canvas"></canvas><div id="film-summary"></div></div>
+      <div class="film-line" id="film-actions"></div>
+      <details><summary>Kịch bản, phân cảnh và nguồn</summary><div id="film-list"></div></details>
+    </section>
     <p id="topic-state" role="status" hidden></p>
     <section id="inbox" aria-labelledby="inbox-title" hidden>
       <div class="inbox-heading">
@@ -232,7 +264,7 @@
   <button id="flow-shortcut" class="secondary" type="button" hidden>Chuẩn bị hình và giọng cho tập</button>
   <div id="production-panel" hidden>
     <p id="production-workflow-summary" class="step-video"></p>
-    <label>Kịch bản lời dẫn tiếng Anh<textarea id="production-script" rows="5" maxlength="12000" placeholder="Ví dụ: In July 1995, the United States announced it would normalize relations with Vietnam."></textarea></label>
+    <label>Kịch bản lời dẫn tiếng Anh<textarea id="production-script" rows="5" maxlength="64000" placeholder="Ví dụ: In July 1995, the United States announced it would normalize relations with Vietnam."></textarea></label>
     <p class="step-video">Dán phần lời dẫn đã viết, mỗi đoạn một dòng. Soạn lời dẫn bằng ChatGPT trước nếu bạn đang có prompt. Giữ trang mở khi dựng.</p>
     <details id="flow-settings" class="skill-panel">
       <summary>Ảnh, clip và giọng đọc riêng</summary>

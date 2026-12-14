@@ -354,7 +354,8 @@ function openProduction(project,index) {
   $('production-workflow-summary').textContent=project.short ? (style==='motionWide'?'Video 30 giây · ':'Shorts 30 giây · ')+shortVisualStyles[style] +
     (usesOpenAI(style) ? ' · Chạy lại sẽ tạo 3 ảnh, tính phí API.' : '') : workflowSummary(workflow);
   if (project.flowStyle) $('production-workflow-summary').textContent=(project.direct?'Xưởng phim':'Google Flow')+' · '+(project.flowCount||3)+' ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
-  $('flow-settings').hidden=!!(project.short || project.flowStyle);
+  if(project.documentary)$('production-workflow-summary').textContent='Phim tài liệu · Mở hồ sơ và chọn Sửa lời dẫn từng đoạn trước khi dựng.';
+  $('flow-settings').hidden=!!(project.short || project.flowStyle || project.documentary);
   $('flow-prompt-controls').hidden=blender;
   $('scene-files-label').textContent=blender ? 'Clip xuất từ Blender' : 'Ảnh hoặc clip từ Flow, clip từ Blender';
   $('flow-media').accept=blender ? 'video/mp4,video/webm,.mp4,.webm' : 'image/*,video/mp4,video/webm';
@@ -365,6 +366,7 @@ function openProduction(project,index) {
     $('flow-output').hidden=true;
     input.dataset.project=project.id;
   }
+  input.readOnly=!!project.documentary;
   input.value=project.steps[0].script || '';
   if (!project.flowStyle) updateSceneLibrary(project.id);
   $('production-run').disabled=!!productionJob;
@@ -425,6 +427,7 @@ document.addEventListener('DOMContentLoaded',() => {
     const id=currentProject, script=$('production-script').value.trim();
     const project=projects.find(item=>item.id===id);
     if (!project) return;
+    if(project.documentary){stepDialog.close();await films.open(id);return;}
     const workflow=renderWorkflow(profileWorkflow(project.channelId),false);
     if (!script) {$('production-state').textContent='Hãy nhập lời dẫn tiếng Anh.';return;}
     if (looksLikeScriptPrompt(script)) {

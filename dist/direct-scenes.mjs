@@ -32,7 +32,7 @@ const aliases={
   NLD:'dutch|amsterdam',POL:'polish|warsaw',KHM:'angkor|khmer',MEX:'aztec|mexican'
 };
 
-function locations(countries,words) {
+export function locations(countries,words) {
   const found=[];
   for(const c of countries) {
     const name=c.name.replace(/[^a-z0-9 -]/gi,'');
@@ -47,7 +47,7 @@ const rad=Math.PI/180;
 function circle(ctx,x,y,r,color) {
   ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();
 }
-function globe(ctx,countries,cx,cy,r,focus,index) {
+export function globe(ctx,countries,cx,cy,r,focus,index) {
   ctx.save();
   ctx.translate(cx,cy);
   const lon0=focus ? focus.lon+[-16,6,19][index] : [-33,62,146][index];

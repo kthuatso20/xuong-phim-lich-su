@@ -166,6 +166,11 @@
     form.reset();
     try { fields.clientId.value = localStorage.getItem(configKey) || ''; } catch {}
     fields.title.value = detail.title.slice(0,100);
+    if(detail.projectId&&typeof films!=='undefined'){
+      films.description(detail.projectId).then(text=>{
+        if(target===detail&&dialog.open&&!fields.description.value&&text)fields.description.value=text;
+      }).catch(()=>{});
+    }
     result.textContent = detail.existing ? 'Bước này đã có link. Kiểm tra video cũ trước khi tải một bản mới.' : '';
     showLink(/^https:\/\/(www\.youtube\.com\/watch\?|youtu\.be\/)/.test(detail.existing) ? detail.existing : '');
     progress.hidden = true;
