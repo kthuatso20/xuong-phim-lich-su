@@ -351,7 +351,7 @@ function openProduction(project,index) {
   const workflow=renderWorkflow(profileWorkflow(project.channelId),false);
   const blender=workflow.visual==='blender';
   const style=normalizedShortStyle(project.shortStyle);
-  $('production-workflow-summary').textContent=project.short ? 'Shorts 30 giây · '+shortVisualStyles[style] +
+  $('production-workflow-summary').textContent=project.short ? (style==='motionWide'?'Video 30 giây · ':'Shorts 30 giây · ')+shortVisualStyles[style] +
     (usesOpenAI(style) ? ' · Chạy lại sẽ tạo 3 ảnh, tính phí API.' : '') : workflowSummary(workflow);
   if (project.flowStyle) $('production-workflow-summary').textContent=(project.direct?'Xưởng phim':'Google Flow')+' · '+(project.flowCount||3)+' ảnh · '+(project.short ? 'Shorts 30 giây' : 'Video ngang');
   $('flow-settings').hidden=!!(project.short || project.flowStyle);

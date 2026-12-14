@@ -145,8 +145,10 @@ const topicState=$('topic-state');
 const topicRun=$('topic-run');
 let topicResultId;
 let shortAvailabilityRequest;
-const isShort=()=> $('topic-format').value==='short';
-const chosenShortStyle=()=> $('short-style').value;
+const isMotion=()=>$('topic-format').value==='motion';
+const isShort=()=>isMotion()||$('topic-format').value==='short';
+$('motion-example').addEventListener('click',()=>{$('topic-input').value='The Berlin Airlift';$('topic-input').focus();});
+const chosenShortStyle=()=>isMotion()?($('inbox-aspect').value==='wide'?'motionWide':'motion'):$('short-style').value;
 async function showShortAvailability() {
   const request=Symbol();
   shortAvailabilityRequest=request;
@@ -179,6 +181,17 @@ function topicWorkflowControls() {
   $('inbox-documentary').textContent=direct ? 'Đồ họa bản đồ' : 'Tài liệu điện ảnh';
   $('inbox-aspect-label').hidden=$('inbox-style-label').hidden=!inbox;
   $('inbox-count-label').hidden=!inbox||direct;
+  $('motion-panel').hidden=!isMotion();
+  $('inbox-aspect').options?.[1] && ($('inbox-aspect').options[1].textContent=isMotion()?'Video ngang · 30 giây · 16:9':'Video ngang · 16:9');
+  if(isMotion()){
+    $('short-style-label').hidden=true;
+    $('inbox-aspect-label').hidden=false;
+    $('topic-input-label').textContent='Chủ đề lịch sử';
+    $('topic-input').placeholder='The Berlin Airlift';
+    topicRun.textContent='Dựng hoạt hình 3D';
+    $('topic-workflow-summary').textContent='6 góc quay, lời dẫn tiếng Anh và phụ đề. Mẫu tiếp tế thế kỷ 20 có người chuyển hàng và xe tải. Chủ đề cầu không vận có thêm máy bay. Dùng WebGL 2, giữ tab mở khi dựng.';
+    return;
+  }
   if (inbox) {
     $('topic-input-label').textContent='Chủ đề lịch sử';
     $('topic-input').placeholder=direct ? 'Ví dụ: The Berlin Airlift' : 'Ví dụ: Hà Nội 1995';

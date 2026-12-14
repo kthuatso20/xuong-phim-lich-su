@@ -1,6 +1,8 @@
 'use strict';
 
 const shortVisualStyles={
+  motion:'Hoạt hình 3D · 9:16',
+  motionWide:'Hoạt hình 3D · 16:9',
   timeline:'Đồ họa lịch sử',
   flow:'Bộ ảnh Google Flow',
   brick:'Lắp ghép 3D',
@@ -39,12 +41,18 @@ function shortRenderOptions(record,style,voice,progress) {
     narrate:workflowNarrator({voice},progress),
     fallbackVoice:()=>progress('Kokoro chưa tải được. Đang tạo giọng dự phòng…'),
     graphics:()=>makeShortGraphics(record(),style,progress),
-    portrait:true,
+    portrait:style!=='motionWide',
     duration:30
   };
 }
 
 async function makeShortGraphics(record,style,progress) {
+  if(style==='motion'||style==='motionWide'){
+    progress('Đang dựng chuyển động nhân vật và xe trong không gian 3D…');
+    const {createMotion}=await import('./motion.js');
+    try{return style==='motionWide'?createMotion(record,960,540):createMotion(record);}
+    catch(error){throw Error('Không khởi tạo được đồ họa 3D. Kiểm tra WebGL 2 và tăng tốc đồ họa của trình duyệt. '+error.message);}
+  }
   const {makeTimelineGraphics,makeImageGraphics}=await import('./short-graphics.js');
   if (style==='timeline') return makeTimelineGraphics(record);
   if (style==='brick') {
