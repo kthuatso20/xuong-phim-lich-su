@@ -119,9 +119,9 @@ async function researchTopic(topic) {
   throw new Error('Chưa tìm được bài phù hợp bằng tiếng Anh. Thử nhập tên sự kiện và năm cụ thể hơn.');
 }
 
-function topicNarration(lines,update) {
+function topicNarration(lines,update,voice='af_heart',speed=.86) {
   return new Promise((resolve,reject) => {
-    const worker=new Worker('topic-voice-worker.js',{type:'module'});
+    const worker=new Worker('topic-voice-worker.js?v=2',{type:'module'});
     const stop=(callback,value)=>{
       clearTimeout(timeout);
       worker.terminate();
@@ -135,7 +135,7 @@ function topicNarration(lines,update) {
       else stop(reject,new Error('Giọng Kokoro trả về thiếu đoạn.'));
     };
     worker.onerror=()=>stop(reject,new Error('Không tải được bộ tạo giọng Kokoro. Kiểm tra kết nối mạng rồi thử lại.'));
-    worker.postMessage(lines);
+    worker.postMessage({lines,voice,speed});
   });
 }
 
@@ -189,7 +189,7 @@ function topicWorkflowControls() {
     $('topic-input-label').textContent='Chủ đề hoặc tên phim';
     $('topic-input').placeholder='The Berlin Airlift';
     topicRun.textContent='Bắt đầu sản xuất';
-    $('topic-workflow-summary').textContent='Bản dựng 12 hình/giây lưu trên trình duyệt sau mỗi 30 giây. Cần Chrome hoặc Edge trên máy tính và đủ dung lượng. Kiểm tra lại nguồn trước khi đăng. Chọn mẫu Gettysburg để xem địa hình và so sánh hai phía.';
+    $('topic-workflow-summary').textContent='Bản dựng 12 hình/giây lưu trên trình duyệt sau mỗi đoạn. Cần Chrome hoặc Edge trên máy tính và đủ dung lượng. Kiểm tra lại nguồn trước khi đăng. Chọn mẫu Gettysburg để xem địa hình và so sánh hai phía.';
     return;
   }
   if(isMotion()){

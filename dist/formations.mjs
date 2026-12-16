@@ -55,7 +55,7 @@ export async function terrain(d){
  const counts=[Math.round(n*(exact?.5671:.5)),0];counts[1]=n-counts[0];
  const teams=counts.map((size,k)=>{
   const color=k?0xd54230:0x176ac6;
-  return {size,body:instances(cube,color,size),hat:instances(cyl,color,size),head:instances(cyl,k?0xec9480:0x88bdeb,size),limbs:instances(cube,k?0x9b3329:0x194984,size*4),foot:instances(cyl,0x867956,size),flag:instances(cube,color,8)};
+  return {size,trim:instances(cube,0x282537,size*4),hands:instances(cyl,0xf7b638,size*2),body:instances(cube,color,size),hat:instances(cyl,color,size),head:instances(cyl,0xffb532,size),limbs:instances(cube,k?0x9b3329:0x194984,size*4),foot:instances(cyl,0x867956,size),flag:instances(cube,color,8)};
  });
  const project=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(C);return [(v.x+1)*640,(1-v.y)*360];};
  function tag(c,at,text,bg,offset){
@@ -79,7 +79,7 @@ export async function terrain(d){
    centres.push([cx,cz]);
    for(let j=0;j<m.size;j++){
     const row=j%rows,col=Math.floor(j/rows),spread=col-(cols-1)/2;
-    const phase=9*Math.PI*u+j*.34+index,step=shot==='hold'?0:Math.sin(phase);
+    const phase=(6+index%5)*Math.PI*u+j*.34+index,step=shot==='hold'?0:Math.sin(phase)*Math.min(1,u*9,(1-u)*9);
     let x=cx-dir*(row-rows/2)*.87,z=cz+spread*(.8+12/cols*.19)+Math.floor(spread/6)*.66;
     if(shot==='fan')x-=dir*Math.abs(spread)*.12*t;
     if(shot==='column')z+=Math.sin(x*.32)*1.6;
@@ -89,7 +89,11 @@ export async function terrain(d){
     put(m.foot,x+.08,y+.025,z,.66,.025,.55);
     put(m.body,x,y+.53+bob,z,.32,.4,.48);
     put(m.head,x,headY,z,.35,.28,.35);put(m.hat,x,headY+.17,z,.43,.14,.43);
+    put(m.trim,x,y+.407+bob,z,.35,.062,.494);
+    put(m.trim,x+dir*.137,headY+.116,z,.245,.034,.37);
     for(const a of [-1,1]){
+     put(m.trim,x+step*a*.17+dir*.031,y+.069+bob,z+a*.116,.27,.116,.207);
+     put(m.hands,x-step*a*.15,y+.317+bob,z+a*.296,.146,.119,.146);
      put(m.limbs,x+step*a*.089,y+.18+bob,z+a*.116,.19,.37,.195,0,a*step*.52);
      put(m.limbs,x-step*a*.075,y+.51+bob,z+a*.296,.16,.38,.12,0,-a*step*.42);
     }

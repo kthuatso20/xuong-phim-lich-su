@@ -11,11 +11,11 @@
 <script src="app.js?v=8" defer></script>
 <script src="flow-archive.js" defer></script>
 <script src="youtube.js?v=2" defer></script>
-<script src="topic.js?v=11" defer></script>
+<script src="topic.js?v=12" defer></script>
 <script src="flow-inbox.js?v=3" defer></script>
 <script src="skill-lab.js" defer></script>
 <link rel="stylesheet" href="documentary.css?v=2">
-<script src="documentary.js?v=3" defer></script>
+<script src="documentary.js?v=4" defer></script>
 </head>
 <body>
 <header class="top"><div class="shell brand"><span class="brand-icon" aria-hidden="true">▤</span><strong>Xưởng phim Lịch Sử</strong><span class="brand-side">Quản lý sản xuất</span></div></header>
@@ -77,13 +77,14 @@
       <label id="direct-options" class="inbox-pair" hidden><input type="checkbox" id="direct-pair"> Dựng cả bản dọc và bản ngang</label>
       <p id="short-openai-status" role="status" hidden><span id="short-openai-message"></span> <a id="short-openai-signin" href="/signin-with-chatgpt?return_to=/" target="_top" hidden>Đăng nhập ChatGPT</a></p>
       <section id="film-options" hidden>
-        <div class="film-line"><strong>Phim tài liệu lịch sử</strong><a href="gettysburg-demo.mp4" class="quiet" target="_blank" rel="noopener">Xem phim mẫu 30 giây</a><button type="button" class="secondary" id="film-getty">Gettysburg · Hai phía</button><button type="button" class="quiet" id="film-demo">Dùng mẫu Berlin 1948–1949</button></div>
+        <div class="film-line"><strong>Phim tài liệu lịch sử</strong><button type="button" class="secondary" id="film-korea">Triều Tiên · 30 giây</button><a href="korea-demo.mp4" target="_blank" rel="noopener">Xem mẫu nhân vật mới</a><a href="gettysburg-demo.mp4" class="quiet" target="_blank" rel="noopener">Xem phim mẫu 30 giây</a><button type="button" class="secondary" id="film-getty">Gettysburg · Hai phía</button><button type="button" class="quiet" id="film-demo">Dùng mẫu Berlin 1948–1949</button></div>
         <div class="film-grid">
         <label>Thời lượng<select id="film-min"><option>10</option><option>15</option><option>20</option><option>30</option><option value="0.5">Thử 30 giây</option></select></label>
         <label>Video ngang · 16:9<select id="film-res"><option value="1080">Full HD · 1080p</option><option value="720">HD · 720p</option></select></label>
-        <label>Giọng tiếng Anh<select id="film-voice"><option value="kokoro">Kokoro · Mỹ</option><option value="local">eSpeak · trên máy</option></select></label>
-        <label>Chế độ<select id="film-mode"><option value="auto">Tự dựng đến MP4</option><option value="plan">Dừng để xem kịch bản</option></select></label>
+        <label>Giọng tiếng Anh<select id="film-voice"><option value="am_michael">Michael · Nam, giọng Mỹ</option><option value="bm_george">George · Nam, giọng Anh</option><option value="kokoro">Heart · Nữ, giọng Mỹ</option><option value="local">eSpeak · trên máy</option></select></label>
+        <label>Tốc độ Kokoro<select id="film-speed"><option value="0.86">Chậm · 86%</option><option value="0.76">Rất chậm · 76%</option><option value="1">Bình thường · 100%</option></select></label><label>Chế độ<select id="film-mode"><option value="auto">Tự dựng đến MP4</option><option value="plan">Dừng để xem kịch bản</option></select></label>
         </div>
+        <div class="film-line"><button type="button" class="secondary" id="film-listen">Nghe thử giọng</button><audio id="film-sample" controls hidden></audio><span id="film-listen-note" role="status">Lời dẫn dài sẽ tự tăng thời lượng phim để giữ nhịp đọc.</span></div>
         <div class="film-grid" style="margin-top:12px">
           <label>Nhịp chuyển cảnh<select id="film-pace"><option value="6">6 cảnh / 30 giây</option><option value="4">4 cảnh / 30 giây</option><option value="8">8 cảnh / 30 giây</option></select></label>
           <label>Quy mô mô hình<select id="film-scale"><option value="240">240 mô hình · Lớn</option><option value="480">480 mô hình · Rất lớn</option><option value="80">80 mô hình · Nhỏ</option></select></label>
@@ -102,7 +103,7 @@
         </div>
         <p id="film-scale-note">Gettysburg dùng đội hình hai màu trên địa hình 3D. Berlin dùng các nhóm vận tải. Số mô hình áp dụng cho đội hình hai màu, chỉ mang tính minh họa.</p>
         <div class="film-checks">
-        <label><input id="film-3d" type="checkbox" checked> Lắp ghép 3D</label>
+        <label><input id="film-3d" type="checkbox" checked> Lắp ghép 3D</label><label><input id="film-cast" type="checkbox" checked> Cận cảnh nhân vật điện ảnh</label>
         <label><input id="film-map" type="checkbox" checked> Bản đồ</label>
         <label><input id="film-photo" type="checkbox" checked> Ảnh tư liệu</label>
         <label><input id="film-sub" type="checkbox" checked> Phụ đề</label>
@@ -110,7 +111,7 @@
         <label><input id="film-yt" type="checkbox"> Mở lịch đăng sau QA</label>
         </div>
         <details><summary>Dùng kịch bản riêng và ảnh của bạn</summary>
-        <label>Lời dẫn tiếng Anh · khoảng 125 từ/phút, mỗi đoạn một mốc<textarea id="film-text" rows="6" maxlength="64000"></textarea></label>
+        <label>Lời dẫn tiếng Anh · khoảng 95–105 từ/phút ở tốc độ 86%, mỗi đoạn một mốc<textarea id="film-text" rows="6" maxlength="64000"></textarea></label>
         <label>Liên kết nguồn<input id="film-source" type="url" placeholder="https://…"></label>
         <label>Ảnh có quyền sử dụng · tối đa 60 ảnh theo thứ tự tên<input type="file" id="film-files" multiple accept="image/jpeg,image/png,image/webp"></label></details>
       </section>

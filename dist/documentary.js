@@ -40,6 +40,7 @@ const films=(()=>{
  async function research(title){
   const custom=f('text').value.trim();
   if(custom&&f('source').value&&!/^https?:\/\//i.test(f('source').value))throw Error('Liên kết nguồn phải bắt đầu bằng https hoặc http.');
+  if(!custom&&+f('min').value===.5&&/^(the korean war|korean war|chien tranh trieu tien)$/.test(basicTopic(title)))return {title:'The Korean War',korea:true,source:'https://www.britannica.com/event/Korean-War',credit:'Original narration · Illustrative reconstruction'};
   if(custom)return {title,source:f('source').value,credit:'User script',sections:custom.split(/\n+/).map((text,i)=>({title:'Part '+(i+1),text}))};
   if(/^(the |tran |battle of )?gettysburg( 1863)?$/.test(basicTopic(title))){
    const data=await (await fetch('documentary/gettysburg.json')).json();
@@ -75,7 +76,7 @@ const films=(()=>{
     seen.add(text);sentences.push({heading:section.title,text,len});
    }
   }
-  const total=sentences.reduce((a,b)=>a+b.len,0),target=n*63;
+  const total=sentences.reduce((a,b)=>a+b.len,0),target=n*Math.round(57*Number(f('speed').value));
   if(total<n*43)throw Error('Nguồn chỉ có '+total+' từ phù hợp. Cần tối thiểu '+n*43+' từ. Chọn thời lượng ngắn hơn hoặc bổ sung kịch bản.');
   if(record.credit==='User script'&&total>n*85)throw Error('Kịch bản quá dài. Hãy rút xuống '+n*85+' từ hoặc chọn thời lượng dài hơn.');
   const chosen=[];
@@ -124,6 +125,9 @@ const films=(()=>{
    }))).filter(Boolean);
   }catch{return [];}
  }
+ function duration(d,end=d.parts.length){
+  return d.parts.slice(0,end).reduce((sum,p)=>sum+(p.seconds||30),0);
+ }
  function comparison(record){
   const type=f('compare').value,count=+f('scale').value;
   if(type==='off')return null;
@@ -159,29 +163,30 @@ const films=(()=>{
  function summary(d){
   f('title').textContent=d.title;f('list').textContent=report(d);
   f('progress').value=d.done/d.parts.length*100;
-  f('summary').textContent=[stamp(d.parts.length*30)+'  ·  '+d.res+'p  ·  '+d.parts.length*(d.pace||4)+' cảnh',d.done+' / '+d.parts.length+' đoạn đã lưu  ·  '+d.photos.length+' ảnh tư liệu',...(d.sides?[d.sides.names.join(' / ')+' · '+d.sides.cards.length+' đối chiếu']:[]),words(d.parts.map(p=>p.text).join(' ')).length+' từ  ·  '+d.voice,...(d.warning?[d.warning]:[]),'Đã lọc trùng và trích mốc năm. Cần đối chiếu sự kiện, ảnh và bản quyền trước khi đăng.',d.source||'Kịch bản riêng'].join('\n');
+  f('summary').textContent=[stamp(duration(d))+'  ·  '+d.res+'p  ·  '+d.parts.length*(d.pace||4)+' cảnh',d.done+' / '+d.parts.length+' đoạn đã lưu  ·  '+d.photos.length+' ảnh tư liệu',...(d.sides?[d.sides.names.join(' / ')+' · '+d.sides.cards.length+' đối chiếu']:[]),words(d.parts.map(p=>p.text).join(' ')).length+' từ  ·  '+d.voice+(d.voice==='local'?'':' · '+Math.round((d.speed||.86)*100)+'%'),...(d.warning?[d.warning]:[]),'Đã lọc trùng và trích mốc năm. Cần đối chiếu sự kiện, ảnh và bản quyền trước khi đăng.',d.source||'Kịch bản riêng'].join('\n');
  }
  function projectStage(d,step,err=false){
   const next=projects.map(p=>p.id!==d.id?p:{...p,steps:p.steps.map((v,i)=>i>=6?v:{...v,status:i<step?'done':i===step?(err?'review':'active'):'pending',progress:i<step?100:i===step?Math.floor(d.done*99/d.parts.length):0})});
   if(!save(next))throw Error('Không lưu được dự án.');
  }
+ const korean=['In June nineteen fifty, war broke out on the Korean peninsula.','Families left home with whatever they could carry.','Some walked for days. Others waited for a train.','Three winters passed.','In July nineteen fifty three, an armistice stopped the fighting.','For many families, the separation lasted a lifetime.'];
  async function start(title){
   if(productionJob)return;
-  lock('doc');active=null;f('list').textContent=f('summary').textContent='';f('title').textContent=title;f('progress').value=0;
+  stopSample();lock('doc');active=null;f('list').textContent=f('summary').textContent='';f('title').textContent=title;f('progress').value=0;
   f('canvas').getContext('2d').clearRect(0,0,640,360);
   const channelId=activeChannel,n=Number(f('min').value)*2;
   try{
    stage(0,'Đang tìm tài liệu…');const record=await research(title);check();
    stage(1,'Kiểm tra nguồn và trích năm…');const sides=comparison(record);
-   const parts=record.getty&&n===1?[{text:'In July 1863, two armies met at Gettysburg. The Union brought about ninety four thousand men. The Confederacy brought about seventy two thousand. On the first day, Union forces fell back through town. On the second, they held Little Round Top. On the third, the Confederate advance at Cemetery Ridge failed. The invasion of Pennsylvania was over.',heading:'July 1–3 · Pennsylvania',years:['1863'],time:0}]:plan(record,n);
+   const parts=record.korea?[{text:korean.join(' '),heading:'Families divided',years:['1950–1953'],time:0}]:record.getty&&n===1?[{text:'In July 1863, two armies met at Gettysburg. The Union brought about ninety four thousand men. The Confederacy brought about seventy two thousand. On the first day, Union forces fell back through town. On the second, they held Little Round Top. On the third, the Confederate advance at Cemetery Ridge failed. The invasion of Pennsylvania was over.',heading:'July 1–3 · Pennsylvania',years:['1863'],time:0}]:plan(record,n);
    stage(2,'Chuẩn bị lời dẫn…');
    const p=emptyProject(crypto.randomUUID(),record.title.slice(0,120),Math.ceil(n/2),'Tiếng Anh','');
    p.documentary=true;p.channelId=channelId;
    Object.assign(p.steps[0],{script:parts.map(x=>x.text).join('\n'),link:record.source,notes:record.credit,status:'done',progress:100});
    stage(3,'Đang chia cảnh…');
-   const d={id:p.id,title:p.title,parts,pace:+f('pace').value,sides,scale:+f('scale').value,source:record.source,credit:record.credit,done:0,res:+f('res').value,voice:f('voice').value,model:f('3d').checked,map:f('map').checked,sub:f('sub').checked,music:f('music').checked,yt:f('yt').checked};
-   stage(4,'Chuẩn bị cảnh…');stage(5,'Đang tìm ảnh tư liệu có giấy phép…');d.photos=await photos(record);check();
-   if(!d.photos.length&&f('photo').checked)d.warning='Không tìm được ảnh đủ điều kiện. Dùng cảnh minh họa.';
+   const d={id:p.id,title:p.title,parts,pace:+f('pace').value,sides,scale:+f('scale').value,source:record.source,credit:record.credit,done:0,res:+f('res').value,korean:record.korea?korean:null,cast:f('cast').checked,speed:+f('speed').value,voice:f('voice').value,model:f('3d').checked,map:f('map').checked,sub:f('sub').checked,music:f('music').checked,yt:f('yt').checked};
+   stage(4,'Chuẩn bị cảnh…');stage(5,'Đang tìm ảnh tư liệu có giấy phép…');d.photos=record.korea?[]:await photos(record);check();
+   if(!record.korea&&!d.photos.length&&f('photo').checked)d.warning='Không tìm được ảnh đủ điều kiện. Dùng cảnh minh họa.';
    await access(p.id,d);
    if(!save([p,...projects])){await remove(p.id);throw Error('Không lưu được hồ sơ phim.');}
    active=d;summary(d);stage(6,'Đã soạn kịch bản. Xem các mốc và nguồn bên dưới.');
@@ -190,13 +195,13 @@ const films=(()=>{
   }catch(e){say(e.message);}finally{lock();buttons();}
  }
  async function preview(d){
-  const m=await import('./film-render.mjs?v=9');const scene=await m.design(d);
+  const m=await import('./film-render.mjs?v=10');const scene=await m.design(d);
   try{scene.draw(f('canvas'),0,1.5,'');}finally{scene.close();}
  }
  async function run(d){
   lock(d.id);
   try{
-   const m=await import('./film-render.mjs?v=9');projectStage(d,2);
+   const m=await import('./film-render.mjs?v=10');projectStage(d,2);
    const blob=await m.render(d,{stage,access,check,screen:f('canvas'),commit:async()=>{
     await access(d.id,d);summary(d);projectStage(d,4);
    }});
@@ -204,7 +209,7 @@ const films=(()=>{
    const v=document.createElement('video'),url=URL.createObjectURL(blob);
    try{
     await new Promise((ok,fail)=>{v.onloadedmetadata=ok;v.onerror=()=>fail(Error('Chrome không đọc được MP4.'));v.src=url;});
-    if(v.videoHeight!==d.res||!Number.isFinite(v.duration)||Math.abs(v.duration-d.parts.length*30)>1)throw Error('QA không đạt về kích thước hoặc thời lượng.');
+    if(v.videoHeight!==d.res||!Number.isFinite(v.duration)||Math.abs(v.duration-duration(d))>1)throw Error('QA không đạt về kích thước hoặc thời lượng.');
    }finally{URL.revokeObjectURL(url);}
    await studioProduction.save(d.id,blob);d.ready=true;await access(d.id,d);projectStage(d,6);
    stage(12,'Đã lưu MP4. Kiểm tra nội dung trước khi đăng.');if(d.yt)publish(d);
@@ -214,6 +219,10 @@ const films=(()=>{
  function publish(d){openStep(current(d.id),6);$('youtube-open').click();}
  function buttons(){
   f('actions').replaceChildren();const d=active;if(!d)return;
+  if(!d.done)action('Áp dụng giọng và tốc độ đang chọn',async()=>{
+   d.voice=f('voice').value;d.speed=Number(f('speed').value);
+   await access(d.id,d);summary(d);say('Đã lưu giọng cho phim này. Bấm Dựng MP4 để bắt đầu.');
+  });
   if(!d.done)action('Sửa lời dẫn từng đoạn',()=>{
    const panel=f('list');panel.parentElement.open=true;panel.replaceChildren();
    const fields=d.parts.map((p,i)=>{
@@ -226,12 +235,12 @@ const films=(()=>{
     try{
      const parts=fields.map((field,i)=>{
       const text=field.value.trim(),n=words(text).length;
-      if(n<30||n>95){field.focus();throw Error('Đoạn '+(i+1)+' cần 30–95 từ để đọc trong 30 giây.');}
+      if(n<30||n>95){field.focus();throw Error('Đoạn '+(i+1)+' cần 30–95 từ cho mỗi đoạn.');}
       return {...d.parts[i],text,years:[...new Set(text.match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/g)||[])],number:text.match(/\b[\d,]+(?:\.\d+)?\s+(?:tons?|tonnes?|days?|hours?|flights?|people|aircraft|planes?|months?|percent|million|thousand|years?)\b/i)?.[0]};
      });
      const script=parts.map(p=>p.text).join('\n');
      if(!save(projects.map(v=>v.id!==d.id?v:{...v,steps:v.steps.map((x,i)=>i?x:{...x,script})})))throw Error('Chưa lưu được kịch bản.');
-     d.parts=parts;await access(d.id,d);summary(d);buttons();say('Đã lưu kịch bản.');
+     parts.forEach(p=>delete p.seconds);d.parts=parts;await access(d.id,d);summary(d);buttons();say('Đã lưu kịch bản.');
     }catch(e){say(e.message);}
    };
   });
@@ -244,23 +253,23 @@ const films=(()=>{
     const rows=[];
     for(let i=0;i<d.parts.length;i++){
      const part=await access(d.id+':'+i);
-     part.captions.forEach(({start,text},j)=>rows.push((rows.length+1)+'\n'+time(30*i+start)+' --> '+time(30*i+(part.captions[j+1]?.start??30))+'\n'+text+'\n'));
+     part.captions.forEach(({start,text},j)=>text&&rows.push((rows.length+1)+'\n'+time(duration(d,i)+start)+' --> '+time(duration(d,i)+(part.captions[j+1]?.start??part.seconds??30))+'\n'+text+'\n'));
     }
     download(new Blob([rows.join('\n')],{type:'text/plain'}),'film.srt');
    });
    action('Lên lịch YouTube',()=>publish(d));
   }
   action('Xem các cảnh',async()=>{
-   const m=await import('./film-render.mjs?v=9');
+   const m=await import('./film-render.mjs?v=10');
    const scene=await m.design({...d,res:720});
    try{
     if(active!==d||productionJob)return;
     const panel=f('list');panel.parentElement.open=true;panel.replaceChildren();
     const grid=el('div','film-board');panel.append(grid);
-    const names={wide:'Toàn cảnh',orbit:'Máy quay vòng',track:'Bám theo đoàn',top:'Từ trên cao',column:'Đội hình cột',hold:'Góc thấp',split:'Hai nhóm',withdraw:'Lùi xa',fan:'Góc chéo',photo:'Tư liệu',compare:'Hai phía',quote:'Lời dẫn',timeline:'Mốc thời gian',number:'Số liệu',map:'Bản đồ',air:'Trên không',flight:'Bay qua',walk:'Đi bộ',carry:'Chuyển hàng',lorry:'Xe tải',sky:'Góc rộng'};
+    const names={...Object.fromEntries(['Chân dung','Hành lý','Sân ga','Mùa đông','Lá thư','Chia tay'].map((s,i)=>['cast-'+i,s])),wide:'Toàn cảnh',orbit:'Máy quay vòng',track:'Bám theo đoàn',top:'Từ trên cao',column:'Đội hình cột',hold:'Góc thấp',split:'Hai nhóm',withdraw:'Lùi xa',fan:'Góc chéo',photo:'Tư liệu',compare:'Hai phía',quote:'Lời dẫn',timeline:'Mốc thời gian',number:'Số liệu',map:'Bản đồ',air:'Trên không',flight:'Bay qua',walk:'Đi bộ',carry:'Chuyển hàng',lorry:'Xe tải',sky:'Góc rộng'};
     const pace=d.pace||4;
     for(const [j,shot] of scene.order.entries()){
-     const button=el('button','quiet',stamp(Math.floor(j*30/pace))+' · '+names[shot.type]);
+     const button=el('button','quiet',stamp(Math.floor(duration(d,Math.floor(j/pace))+(j%pace)*(d.parts[Math.floor(j/pace)].seconds||30)/pace))+' · '+names[shot.type]);
      if(shot.card)button.title=shot.card.label;
      button.type='button';button.onclick=async()=>{
       if(productionJob||active!==d)return;
@@ -274,7 +283,7 @@ const films=(()=>{
    }finally{scene.close();}
   });
   action('Kịch bản và nguồn',()=>download(new Blob([report(d)],{type:'text/plain'}),'sources.txt'));
-  action('Ảnh bìa',async()=>{const m=await import('./film-render.mjs?v=9');download(await m.cover(d),'thumbnail.jpg');});
+  action('Ảnh bìa',async()=>{const m=await import('./film-render.mjs?v=10');download(await m.cover(d),'thumbnail.jpg');});
   if(d.sides&&d.sides.kind!=='berlin'){
    if(d.ready)action('Gói phim và nguồn',async()=>{
     const {ZipWriter,BlobReader,BlobWriter}=await import('./vendor/zip-native-2.25.1.mjs');
@@ -285,7 +294,7 @@ const films=(()=>{
    });
   }else action('Gói dựng trên máy',async()=>{lock(d.id);
    try{
-    const m=await import('./film-render.mjs?v=9');
+    const m=await import('./film-render.mjs?v=10');
     download(await m.bundle(d,report(d),{stage,check}),'studio.zip');
     say('Đã xuất gói. Giải nén và xem README.txt để chạy Blender và FFmpeg.');
    }finally{lock();buttons();}});
@@ -305,6 +314,21 @@ const films=(()=>{
  f('demo').onclick=()=>{f('compare').value='auto';f('compare').onchange();$('topic-input').value='The Berlin Airlift';f('text').value='';f('source').value='';f('files').value='';};
   f('min').querySelectorAll('option').forEach(o=>{if(o.value!=='0.5'){const n=o.value;o.value=n;o.textContent=n+' phút';}});
  f('stop').onclick=()=>{stop=true;say('Đang dừng…');};
+ const sample=f('sample');
+ function stopSample(){
+  sample.pause();sample.hidden=true;
+  const local=f('voice').value==='local';f('speed').disabled=local;f('listen').disabled=local;
+  f('listen-note').textContent=local?'eSpeak dùng tốc độ riêng. Chọn giọng Kokoro để nghe thử.':'Lời dẫn dài sẽ tự tăng thời lượng phim để giữ nhịp đọc.';
+ }
+ f('voice').onchange=f('speed').onchange=stopSample;
+ f('listen').onclick=async()=>{
+  const voice=f('voice').value==='kokoro'?'af_heart':f('voice').value;
+  sample.src='documentary/'+voice+Math.round(100*Number(f('speed').value))+'.mp3';
+  sample.hidden=false;
+  try{await sample.play()}catch{f('listen-note').textContent='Chưa phát được mẫu giọng. Hãy thử lại.'}
+ };
+ f('korea').onclick=()=>{f('demo').click();$('topic-input').value='The Korean War';f('min').value='0.5';f('res').value='720';f('pace').value='6';f('3d').checked=f('cast').checked=true;f('voice').value='am_michael';f('speed').value='0.86';f('mode').value='auto';stopSample();};
+ if(location.hash==='#trieu-tien'){$('topic-format').value='film';topicWorkflowControls();f('korea').click();f('options').scrollIntoView();}
  if(location.hash==='#hai-phia'){$('topic-format').value='film';topicWorkflowControls();f('getty').click();f('min').value='0.5';f('res').value='720';f('options').scrollIntoView();}
  if(location.hash==='#phim-dai'){$('topic-format').value='film';topicWorkflowControls();f('demo').click();f('options').scrollIntoView();}
  async function description(id){

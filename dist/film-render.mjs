@@ -1,7 +1,8 @@
+import {createCast} from './cast.mjs';
 import {Muxer,StreamTarget} from './vendor/mp4-muxer.mjs';
 import {globe,locations} from './direct-scenes.mjs?v=4';
 import {createMotion} from './motion.js?v=9';
-import {terrain} from './formations.mjs?v=1';
+import {terrain} from './formations.mjs?v=2';
 const gold='#ffcd77',paper='#fbf6e9',ink='#0a2430',fps=12,rate=48000;
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function write(c,text,x,y,size,color=paper,width=1080){
@@ -34,7 +35,7 @@ function makeSequence(d,pics,battle){
   compareSlots.clear();compareSlots.set(1,stats[0]);pictureSlots.clear();if(pics.length)pictureSlots.set(2,0);
  }
  const kinds=battle?['wide','track','orbit','split','column','top','hold','fan','withdraw']:['air','lorry','flight','walk','carry','sky'];
- const recent=[];
+ const recent=[],portraits=[];
  function choose(options,idx){
   let list=options.filter(x=>!recent.slice(-Math.min(4,options.length-1)).includes(x));
   if(!list.length)list=options;
@@ -57,6 +58,14 @@ function makeSequence(d,pics,battle){
   }
   if(battle&&d.model&&d.parts.length===1&&pace===6&&d.sides.kind==='getty'&&![1,2].includes(idx))type=['wide','','','track','fan','withdraw'][idx];
   if(type===order.at(-1)?.type&&!['photo','compare'].includes(type))type=type==='timeline'?'quote':'timeline';
+  if(d.model&&d.cast){
+   if(d.korean&&!d.sides&&!pics.length&&pace===6)type='cast-'+idx;
+   else if(kinds.includes(type)&&((idx+Math.floor(idx/pace))%4===0||idx%11===2)&&!order.at(-1)?.type.startsWith('cast-')){
+    const pool=[0,1,4,...(/rail|train|station|transport/i.test(p.text)?[2,5]:[]),...(/winter|snow|cold/i.test(p.text)?[3]:[])];
+    const available=pool.filter(x=>!portraits.slice(-2).includes(x));
+    const shot=available[(idx+Math.floor(idx/5))%available.length];portraits.push(shot);type='cast-'+shot;
+   }
+  }
   order.push({type,card:compareSlots.get(idx),photo:pictureSlots.get(idx),phrase});
  }
  return order;
@@ -103,14 +112,15 @@ export async function design(d){
   if(d.map)write(a,(focus?.name||'World')+'   /   PRESENT-DAY BORDERS',x,521,18,'#a1cfca',w);
   return art;
  });
- let model;
- if(d.model)model=battle?await terrain(d):createMotion({scale:d.scale,title:d.title,script:d.parts.map(p=>p.text).join(' '),documentary:true},d.res*16/9,d.res);
+ let model,cast;
+ if(d.model&&order.some(x=>!x.type.startsWith('cast-')&&!['photo','number','timeline','quote','map','compare'].includes(x.type)))model=battle?await terrain(d):createMotion({scale:d.scale,title:d.title,script:d.parts.map(p=>p.text).join(' '),documentary:true},d.res*16/9,d.res);
  return {order,draw(out,i,t,caption){
   const p=d.parts[i],c=out.getContext('2d'),slot=Math.min(pace-1,Math.floor(t*pace/30)),u=t*pace/30-slot,idx=i*pace+slot;
   const {type,card,photo,phrase}=order[idx];
   c.save();c.scale(out.width/1280,out.height/720);
   c.fillStyle=ink;c.fillRect(0,0,1280,720);
-  if(type==='compare'){compare(c,d,card,u);
+  if(type.startsWith('cast-')){cast??=createCast(d.res);cast.draw(c,type,u,idx,d.korean?0:Math.floor(idx/pace)%4);
+  }else if(type==='compare'){compare(c,d,card,u);
   }else if(type==='map'){
    c.drawImage(cards[i],-30*u,-17*u,1280+60*u,720+34*u);
   }else if(type==='photo'&&pics.length){
@@ -159,13 +169,13 @@ export async function design(d){
    c.textAlign='center';wrap(c,caption,640,630,1090,28,2);c.textAlign='left';
   }
   c.fillStyle=gold;c.fillRect(0,711,1280*(i+t/30)/d.parts.length,9);
-  if(i===d.parts.length-1&&t>28){
+  if(i===d.parts.length-1&&t>28&&!d.korean){
    c.fillStyle=ink;c.fillRect(0,70,1280,507);write(c,'SOURCES   /   CREDITS',85,192,34,gold);
    write(c,d.source||'Original script',85,270,22);write(c,d.credit,85,323,20);
    write(c,'Natural Earth  ·  Historical illustrations  ·  '+(pics.length?'Archive credits in description':'Studio 3D'),85,388,20);
   }
   c.restore();
- },close(){model?.dispose();pics.forEach(x=>x.pic.close());cards.forEach(c=>c.width=1);}};
+ },close(){cast?.dispose();model?.dispose();pics.forEach(x=>x.pic.close());cards.forEach(c=>c.width=1);}};
 }
 export async function cover(d){
  const c=canvas(1280,720),ctx=c.getContext('2d'),s=await design(d);
@@ -178,25 +188,31 @@ function chunk(chunk,meta){
  return {data,type:chunk.type,ts:chunk.timestamp,dur:chunk.duration,meta};
 }
 async function narration(d,i,ui){
- const lines=d.parts[i].text.match(/(?:\S+\s*){1,10}/g).map(v=>v.trim());
+ const text=d.parts[i].text,original=d.korean&&text===d.korean.join(' ');
+ const lines=original?d.korean:Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(text),x=>x.segment.trim()).filter(Boolean);
  let clips;
- if(d.voice==='kokoro'){
-  try{clips=await topicNarration(lines,msg=>ui.stage(9,msg));}
-  catch{d.voice='local';d.warning='Kokoro không tải được. Đã chuyển sang eSpeak.';}
+ const ctx=new OfflineAudioContext(1,1,rate);
+ async function decode(bytes){const a=await ctx.decodeAudioData(bytes);return {samples:a.getChannelData(0),rate:a.sampleRate}}
+ if(original&&d.voice==='am_michael'&&d.speed===.86){
+  clips=await Promise.all(lines.map(async(_,j)=>decode(await (await fetch('documentary/kr'+j+'.mp3')).arrayBuffer())));
+ }else if(d.voice==='local'){
+  clips=await Promise.all((await studioProduction.speak(lines)).map(bytes=>decode(bytes.buffer)));
+ }else{
+  clips=await topicNarration(lines,msg=>ui.stage(9,msg),d.voice==='kokoro'?'af_heart':d.voice,d.speed||.86);
  }
- if(!clips){
-  const ctx=new OfflineAudioContext(1,1,24000);
-  clips=await Promise.all((await studioProduction.speak(lines)).map(async bytes=>{
-   const a=await ctx.decodeAudioData(bytes.buffer);return {samples:a.getChannelData(0),rate:a.sampleRate};
-  }));
- }
- const total=clips.reduce((n,a)=>n+a.samples.length/a.rate,0),pcm=new Float32Array(rate*30);
- let pos=0;const captions=[];
+ const total=clips.reduce((n,a)=>n+a.samples.length/a.rate,0),seconds=Math.max(30,Math.ceil(total+.26*clips.length+1));
+ const pcm=new Float32Array(rate*seconds),gap=(seconds-total-1)/clips.length;
+ let pos=Math.round(.22*rate);const captions=[];
  for(const [j,a] of clips.entries()){
-  const count=Math.floor(rate*(29.7-lines.length*.12)*a.samples.length/a.rate/total);
-  captions.push({start:pos/rate,text:lines[j]});
-  for(let k=0;k<count;k++)pcm[pos++]=a.samples[Math.floor(k*a.samples.length/count)]*.86;
-  pos+=Math.floor(rate*.12);
+  const count=Math.floor(rate*a.samples.length/a.rate),words=lines[j].split(/\s+/);
+  const n=Math.ceil(words.length/9);
+  for(let h=0;h<n;h++){
+   const from=Math.round(words.length*h/n),to=Math.round(words.length*(h+1)/n);
+   captions.push({start:(pos+count*from/words.length)/rate,text:words.slice(from,to).join(' ')});
+  }
+  for(let k=0;k<count;k++)pcm[pos++]=a.samples[Math.floor(k*a.rate/rate)]*.93;
+  if(gap>.8)captions.push({start:pos/rate+.3,text:''});
+  pos+=Math.floor(rate*gap);
  }
  if(d.music)for(let k=0;k<pcm.length;k++){
   const t=k/rate,phase=t%2.5,hz=[146.83,174.61,130.81,164.81][Math.floor(t/2.5)%4];
@@ -207,7 +223,7 @@ async function narration(d,i,ui){
 const pause=()=>new Promise(r=>setTimeout(r,0));
 async function encode(d,i,scene,ui){
  const {pcm,captions}=await narration(d,i,ui);ui.check();
- const video=[],audio=[],w=d.res*16/9,c=canvas(w,d.res);
+ const seconds=pcm.length/rate,video=[],audio=[],w=d.res*16/9,c=canvas(w,d.res);
  let error;
  const fail=e=>{error=e;};
  const a=new AudioEncoder({output:(v,m)=>audio.push(chunk(v,m)),error:fail});
@@ -220,10 +236,10 @@ async function encode(d,i,scene,ui){
   }
   await a.flush();
   v.configure({codec:'avc1.420028',width:w,height:d.res,framerate:fps,bitrate:d.res===1080?2800000:1500000,latencyMode:'realtime',avc:{format:'avc'}});
-  for(let j=0;j<fps*30;j++){
+  for(let j=0;j<fps*seconds;j++){
    ui.check();if(error)throw error;
-   const t=j/fps;
-   scene.draw(c,i,t,captions.findLast(x=>x.start<=t)?.text);
+   const t=j/fps*30/seconds;
+   scene.draw(c,i,t,captions.findLast(x=>x.start<=j/fps)?.text);
    const frame=new VideoFrame(c,{timestamp:Math.round(j*1e6/fps),duration:Math.round((j+1)*1e6/fps)-Math.round(j*1e6/fps)});
    v.encode(frame,{keyFrame:j%(fps*2)===0});frame.close();
    if(j%6===0){
@@ -234,25 +250,26 @@ async function encode(d,i,scene,ui){
    while(v.encodeQueueSize>6&&!error)await pause();
   }
   await v.flush();
-  if(error||video.length!==fps*30||!audio.length)throw error||Error('Thiếu khung hình hoặc âm thanh. Hãy thử lại ở 720p.');
-  return {audio,video,captions};
+  if(error||video.length!==fps*seconds||!audio.length)throw error||Error('Thiếu khung hình hoặc âm thanh. Hãy thử lại ở 720p.');
+  return {audio,video,captions,seconds};
  }finally{if(v.state!=='closed')v.close();if(a.state!=='closed')a.close();}
 }
 async function combine(d,ui){
- let movie=new Blob();
+ let start=0,movie=new Blob();
  const target=new StreamTarget({chunked:true,chunkSize:4194304,onData:(data,offset)=>{
   movie=new Blob([movie.slice(0,offset),data,movie.slice(offset+data.length)],{type:'video/mp4'});
  }});
  const mux=new Muxer({target,video:{codec:'avc',width:d.res*16/9,height:d.res},audio:{codec:d.aac?'aac':'opus',numberOfChannels:1,sampleRate:rate},fastStart:false});
  for(let i=0;i<d.parts.length;i++){
-  const {audio,video}=await ui.access(d.id+':'+i);
-  const start=i*30000000;
+  const {audio,video,seconds=30}=await ui.access(d.id+':'+i);
+  const span=seconds*1e6;
   for(const v of video)mux.addVideoChunkRaw(v.data,v.type,start+v.ts,v.dur,v.meta);
   const offset=audio[0].ts;
   for(const a of audio){
-   const t=a.ts-offset;if(t>=30000000)break;
-   mux.addAudioChunkRaw(a.data,a.type,start+t,Math.min(a.dur,30000000-t),a.meta);
+   const t=a.ts-offset;if(t>=span)break;
+   mux.addAudioChunkRaw(a.data,a.type,start+t,Math.min(a.dur,span-t),a.meta);
   }
+  start+=span;
  }
  mux.finalize();return movie;
 }
@@ -270,7 +287,7 @@ export async function render(d,ui){
     scene.draw(ui.screen,i,7.6,'');ui.stage(8,'Dựng dòng thời gian…');
     ui.stage(9,'Tạo lời dẫn đoạn '+(i+1)+'…');
     const part=await encode(d,i,scene,ui);
-    await ui.access(d.id+':'+i,part);d.done++;await ui.commit();
+    d.parts[i].time=d.parts.slice(0,i).reduce((n,p)=>n+(p.seconds||30),0);d.parts[i].seconds=part.seconds;await ui.access(d.id+':'+i,part);d.done++;await ui.commit();
    }
   }finally{scene.close();}
  }
@@ -304,7 +321,7 @@ export async function bundle(original,report,ui){
    ui.check();ui.stage(9,'Chuẩn bị gói trên máy · '+(i+1)+'/'+d.parts.length);
    const {pcm,captions}=await narration(d,i,ui);await add(i+'.wav',wav(pcm));
    const lines=d.sub?captions:[{start:0,text:p.heading}];
-   await add(i+'.srt',lines.map((v,j)=>(j+1)+'\n'+clock(v.start)+' --> '+clock(lines[j+1]?.start??(d.sub?30:3))+'\n'+v.text.replace(/[{}<>]/g,'')+'\n').join('\n'));
+   await add(i+'.srt',lines.map((v,j)=>(j+1)+'\n'+clock(v.start)+' --> '+clock(lines[j+1]?.start??(d.sub?pcm.length/rate:3))+'\n'+v.text.replace(/[{}<>]/g,'')+'\n').join('\n'));
    for(let j=0;j<4;j++){
     if(d.model&&j%2)continue;
     scene.draw(c,i,j*7.5+2,'');
