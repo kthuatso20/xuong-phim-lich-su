@@ -1,1 +1,0 @@
-meSpeak 2.0.2, GPL. Source archive: voice-source.tar.gz. To rebuild, extract source and run npx browserify@17.0.1 voice-worker.js -o voice-worker.bundle.js.
