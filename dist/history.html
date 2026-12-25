@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Lịch sử hoạt họa 2D · Xưởng phim</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f4f3ed;
+      color: #173833;
+      margin: 0;
+      font:
+        16px/1.5 Arial,
+        sans-serif;
+    }
+    header,
+    main {
+      width: min(94%, 1030px);
+      margin: auto;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid #ced7ce;
+      padding: 18px 0;
+    }
+    a {
+      color: #146051;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(280px, 38%) 1fr;
+      gap: 5%;
+      padding: 32px 0;
+    }
+    aside {
+      align-self: start;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #122f39;
+      position: sticky;
+      top: 18px;
+    }
+    h1 {
+      font: bold clamp(27px, 3vw, 39px) Georgia;
+      margin: 4px 0 15px;
+    }
+    small {
+      color: #527169;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    section {
+      min-width: 0;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 15px 0 6px;
+    }
+    input,
+    textarea,
+    button,
+    select {
+      font: inherit;
+      max-width: 100%;
+      border-radius: 9px;
+      border: 1px solid #ccd6ce;
+      background: white;
+      color: inherit;
+      padding: 10px;
+    }
+    textarea,
+    input {
+      width: 100%;
+    }
+    textarea {
+      resize: vertical;
+      height: 155px;
+    }
+    button {
+      cursor: pointer;
+      background: #105b4b;
+      color: white;
+      font-weight: bold;
+      padding: 12px 18px;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    p {
+      font-size: 14px;
+      color: #496860;
+      margin: 5px 0;
+    }
+    footer {
+      margin: 20px 0;
+    }
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    summary {
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    output {
+      font-weight: bold;
+    }
+    article {
+      padding: 10px 0;
+      border-bottom: 1px solid #ccc;
+    }
+    article input {
+      margin-top: 6px;
+    }
+    @media (max-width: 720px) {
+      main {
+        display: block;
+      }
+      aside {
+        position: static;
+        width: min(65%, 290px);
+        margin: 0 auto 20px;
+      }
+    }
+  </style>
+  <header>
+    <a href="index.html">← Xưởng phim</a><b>Hoạt họa 2D</b
+    ><a href="shorts.html">Shorts 2D ↗</a>
+  </header>
+  <main id="root"></main>
+  <script src="history.js" defer></script>
+</html>
