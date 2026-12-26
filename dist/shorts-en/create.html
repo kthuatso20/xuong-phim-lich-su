@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Tạo Shorts · Xưởng phim</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      width: 92%;
+      max-width: 1080px;
+      background: #f3f5ef;
+      color: #15372f;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 20px 0;
+      border-bottom: 1px solid #ccd6cf;
+    }
+    a {
+      color: #106554;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      letter-spacing: -2px;
+      margin: 22px 0;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 22px;
+    }
+    section,
+    aside {
+      border: 1px solid #dbe3db;
+      background: white;
+      border-radius: 22px;
+      padding: 24px;
+      min-width: 0;
+    }
+    aside {
+      background: #102d2b;
+      color: white;
+      text-align: center;
+    }
+    small,
+    p {
+      color: #577269;
+    }
+    strong {
+      font-size: 19px;
+    }
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      flex: 1;
+      min-width: 135px;
+      margin: 12px 0;
+    }
+    input,
+    select,
+    textarea,
+    button,
+    .btn {
+      font: inherit;
+      padding: 11px;
+      border: 1px solid #ccd6ce;
+      border-radius: 11px;
+      color: inherit;
+      background: white;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      margin-top: 6px;
+      width: 100%;
+      font-weight: 400;
+    }
+    button,
+    .btn {
+      cursor: pointer;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    #go,
+    .btn {
+      background: #096452;
+      color: white;
+      border: 0;
+    }
+    #go {
+      width: 100%;
+      padding: 15px;
+      margin-top: 14px;
+    }
+    canvas,
+    video {
+      width: 100%;
+      max-width: 325px;
+      border-radius: 14px;
+    }
+    aside button {
+      background: transparent;
+      color: white;
+    }
+    aside .row {
+      margin: 12px auto 0;
+      max-width: 325px;
+    }
+    progress {
+      width: 100%;
+      accent-color: #11987c;
+    }
+    output {
+      display: block;
+      margin: 14px 0;
+      overflow-wrap: anywhere;
+    }
+    article {
+      padding: 18px;
+      background: white;
+      border-radius: 18px;
+      margin: 15px 0;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    article video {
+      width: 118px;
+      background: #111;
+    }
+    article div {
+      flex: 1;
+      min-width: 180px;
+    }
+    article a {
+      display: inline-block;
+      margin: 6px 12px 0 0;
+    }
+    footer {
+      padding: 22px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 740px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      section,
+      aside {
+        padding: 16px;
+      }
+      canvas {
+        max-width: 235px;
+      }
+    }
+  </style>
+  <header>
+    <strong>▶ Xưởng phim 3D</strong>
+    <nav><a href="../">Trang chủ</a><a href="./">Thư viện mẫu</a></nav>
+  </header>
+  <h1>Tạo Shorts tự động</h1>
+  <main>
+    <section>
+      <fieldset id="form">
+        <small>01　/　NỘI DUNG</small>
+        <label
+          >Thể loại<select id="mode">
+            <option value="grid">Tìm ký tự khác biệt</option>
+            <option value="math">Đố nhanh phép tính</option>
+            <option value="memory">Thử thách trí nhớ</option>
+            <option value="story">Kể chuyện · Kịch bản riêng</option>
+          </select></label
+        >
+        <div id="auto">
+          <p id="hint"></p>
+          <div class="row">
+            <label
+              >Độ khó<select id="level">
+                <option value="4">Dễ</option>
+                <option value="5" selected>Vừa</option>
+                <option value="6">Khó</option>
+              </select></label
+            >
+            <label
+              >Số video<select id="qty">
+                <option>1</option>
+                <option>3</option>
+                <option>5</option>
+              </select></label
+            >
+          </div>
+          <button id="shuffle">↻ Đổi câu đố</button>
+        </div>
+        <div id="custom" hidden>
+          <label
+            >Kịch bản · 2–10 cảnh<textarea
+              rows="6"
+              id="script"
+              maxlength="1200"
+            >
+A letter arrived thirty years late.
+It contained a single train ticket.
+The departure date was tomorrow.
+And my name was on the back.</textarea
+            >
+          </label>
+          <small
+            >Mỗi dòng là một cảnh, tối đa 85 ký tự. Mỗi truyện xuất một
+            video.</small
+          >
+          <label
+            >Ảnh theo thứ tự cảnh (tuỳ chọn)<input
+              type="file"
+              multiple
+              accept="image/*"
+              id="pics"
+          /></label>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #dde6de; margin: 20px 0" />
+        <small>02　/　HÌNH ẢNH VÀ LỜI ĐỌC</small>
+        <label
+          >Tên kênh<input id="brand" maxlength="30" value="SECOND LOOK"
+        /></label>
+        <div class="row">
+          <label
+            >Phong cách<select id="theme">
+              <option>Biển đêm</option>
+              <option>Hoàng hôn</option>
+              <option>Tím neon</option>
+            </select></label
+          >
+          <label
+            >Thời lượng<select id="seconds">
+              <option>15</option>
+              <option>20</option>
+              <option>30</option>
+              <option>45</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Âm thanh<select id="voice">
+            <option value="">Không lời</option>
+            <option value="af_heart">Tiếng Anh · Nữ</option>
+            <option value="am_michael">Tiếng Anh · Nam</option>
+          </select></label
+        >
+        <small
+          >Máy thiếu AAC dùng Opus, có thể kén ứng dụng. Giọng AI cần tải mô
+          hình lần đầu. Nếu lời dài, xưởng tự tăng thời lượng đến 59
+          giây.</small
+        >
+        <button id="go">Tạo 1 video MP4</button>
+      </fieldset>
+      <output id="status" role="status"
+        >Sẵn sàng · Chrome hoặc Edge trên máy tính.</output
+      >
+      <progress hidden id="progress" max="1"></progress
+      ><button id="cancel" hidden>Dừng dựng</button>
+    </section>
+    <aside>
+      <canvas width="720" height="1280" id="screen"></canvas>
+      <div class="row">
+        <button id="play">▶ Xem thử</button><span>9:16 · 720p · 25 fps</span>
+      </div>
+      <input
+        aria-label="Tua bản xem thử"
+        id="seek"
+        type="range"
+        min="0"
+        max="1000"
+        value="0"
+      />
+    </aside>
+  </main>
+  <footer>
+    <strong>Video vừa tạo</strong>
+    <p>
+      Tải kết quả trước khi đóng hoặc tải lại trang. Video được dựng trên máy
+      bạn.
+    </p>
+    <div id="results"></div>
+  </footer>
+  <script type="module" src="create.js"></script>
+</html>
