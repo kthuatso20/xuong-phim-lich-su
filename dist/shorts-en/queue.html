@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Hàng đợi · Xưởng phim</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      width: 92%;
+      max-width: 1140px;
+      background: #f4f6f1;
+      color: #173831;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    nav,
+    .line,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .line {
+      justify-content: space-between;
+    }
+    header {
+      padding: 18px 0;
+      border-bottom: 1px solid #ccd6cd;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      letter-spacing: -1.8px;
+      margin: 22px 0 6px;
+    }
+    a {
+      color: #12634e;
+    }
+    p {
+      margin: 6px 0 16px;
+      color: #49665f;
+    }
+    button,
+    input,
+    select,
+    textarea,
+    .btn {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #ccd8d1;
+      border-radius: 10px;
+      padding: 10px;
+      max-width: 100%;
+    }
+    button,
+    .btn {
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .btn,
+    .ok {
+      background: #096452;
+      color: white;
+      border-color: transparent;
+    }
+    #summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    #summary button {
+      text-align: left;
+      padding: 16px;
+    }
+    #summary b {
+      display: block;
+      font-size: 30px;
+    }
+    #summary .active {
+      background: #123c33;
+      color: #daffe5;
+    }
+    section,
+    article {
+      background: white;
+      border: 1px solid #dce3da;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 15px 0;
+    }
+    label {
+      display: inline-block;
+      margin: 6px 10px 8px 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input:not([type="checkbox"]),
+    textarea {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+      font-weight: 400;
+    }
+    input[type="checkbox"] {
+      accent-color: #12634e;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+    video {
+      width: 100%;
+      aspect-ratio: 9/16;
+      border-radius: 12px;
+      background: #102537;
+    }
+    article > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    textarea {
+      resize: vertical;
+    }
+    small {
+      color: #517268;
+    }
+    output {
+      display: block;
+      font-weight: bold;
+      color: #8b4021;
+      margin: 10px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    footer {
+      padding: 18px 0 60px;
+    }
+    .metrics input {
+      max-width: 130px;
+    }
+    .remove {
+      color: #a33228;
+    }
+    @media (max-width: 680px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      video {
+        width: 155px;
+        margin: auto;
+      }
+      #summary {
+        grid-template-columns: 1fr 1fr;
+      }
+      section,
+      article {
+        padding: 14px;
+      }
+    }
+  </style>
+  <header>
+    <strong>▶ Xưởng phim 3D</strong>
+    <nav>
+      <a href="../">Trang chủ</a><a href="./">Thư viện mẫu</a
+      ><a class="btn" href="create.html">＋ Tạo Shorts</a>
+    </nav>
+  </header>
+  <h1>Hàng đợi sản xuất</h1>
+  <p>Tạo video → Duyệt nội dung → Xếp lịch → Xuất gói AutoSocial</p>
+  <div id="summary"></div>
+  <section>
+    <details open>
+      <summary>Lịch dự kiến cho video mới duyệt</summary>
+      <div class="actions">
+        <label
+          >Bắt đầu theo giờ máy<input type="datetime-local" id="start"
+        /></label>
+        <label
+          >Khoảng cách<select id="gap">
+            <option value="6">6 giờ</option>
+            <option value="12">12 giờ</option>
+            <option value="24" selected>1 ngày</option>
+            <option value="48">2 ngày</option>
+          </select></label
+        >
+        <div id="channels"></div>
+      </div>
+      <small
+        >Mỗi lần duyệt sẽ lấy khung giờ trống tiếp theo. Lịch chỉ dùng để lập kế
+        hoạch. Chưa kết nối tài khoản, không tự đăng.</small
+      >
+    </details>
+  </section>
+  <div class="line">
+    <select aria-label="Tên kênh" id="brand"></select>
+    <div class="actions">
+      <button id="refresh">Làm mới</button>
+      <button id="csv">Tải báo cáo CSV</button
+      ><button class="ok" id="zip">Xuất ZIP đã duyệt</button>
+    </div>
+  </div>
+  <output id="msg" role="status"></output>
+  <div id="list"></div>
+  <footer>
+    <p id="money"></p>
+    Dữ liệu chỉ lưu trên trình duyệt này. ZIP chứa MP4, mô tả, phụ đề và lịch
+    CSV. Khi dùng AutoSocial, hãy đối chiếu tên tài khoản và đặt lịch riêng
+    trước khi đưa tệp vào hàng đợi.
+  </footer>
+  <template
+    ><article>
+      <video controls playsinline preload="metadata"></video>
+      <div>
+        <div class="line"><strong></strong><small></small></div>
+        <label style="width: 100%"
+          >Mô tả đăng bài<textarea rows="2" maxlength="1500"></textarea>
+        </label>
+        <div class="slots"></div>
+        <div class="actions">
+          <button class="ok approve">Duyệt và xếp lịch</button
+          ><button class="undo">Đưa về chờ duyệt</button><a download>MP4</a
+          ><button class="remove">Xoá</button>
+        </div>
+        <details class="metrics"><summary>Kết quả nhập tay</summary></details>
+      </div>
+    </article></template
+  >
+  <script type="module" src="queue.js"></script>
+</html>
