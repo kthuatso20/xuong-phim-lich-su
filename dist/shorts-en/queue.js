@@ -97,7 +97,7 @@ function render() {
   $("list").replaceChildren();
   if (!rows.length)
     $("list").textContent =
-      "Chưa có video trong mục này. Chọn ＋ Tạo Shorts để bắt đầu.";
+      "Chưa có video trong mục này. Chọn Nhập MP4 từ máy hoặc Tạo Shorts để bắt đầu.";
   for (const v of rows.sort(
     (a, b) => a.when.localeCompare(b.when) || b.created - a.created,
   )) {
@@ -110,7 +110,11 @@ function render() {
     find("video").src = u;
     find("a").href = u;
     find("a").download = v.id + ".mp4";
-    find("strong").textContent = v.brand + " · " + names[v.state];
+    find("strong").textContent =
+      v.brand +
+      " · " +
+      names[v.state] +
+      (v.mode === "import" ? " · " + v.title : "");
     find("small").textContent =
       v.seconds.toFixed(1) +
       " giây · " +
@@ -305,7 +309,7 @@ $("zip").onclick = async () => {
     for (const v of rows) {
       const data = new Uint8Array(await v.blob.arrayBuffer());
       const stem = filename(v);
-      files["subtitles/" + stem + ".srt"] = strToU8(v.subs);
+      if (v.subs) files["subtitles/" + stem + ".srt"] = strToU8(v.subs);
       for (const p of v.platforms) {
         const base = "queue/" + slug(v.brand) + "/" + p + "/pending/" + stem;
         files[base + ".mp4"] = data;
@@ -476,3 +480,107 @@ remember()
     updateDirect();
   })
   .catch(() => updateDirect());
+
+async function duration(file) {
+  if (
+    !file.size ||
+    !/\.mp4$/i.test(file.name) ||
+    (await file.slice(4, 8).text()) !== "ftyp"
+  )
+    throw Error("Tệp MP4 không hợp lệ");
+  const player = document.createElement("video"),
+    url = URL.createObjectURL(file);
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      const fail = () => reject(Error("Không đọc được hình hoặc thời lượng"));
+      timer = setTimeout(fail, 15000);
+      player.onerror = fail;
+      player.onloadeddata = () =>
+        player.videoWidth &&
+        Number.isFinite(player.duration) &&
+        player.duration > 0
+          ? resolve(player.duration)
+          : fail();
+      player.muted = true;
+      player.preload = "auto";
+      player.src = url;
+    });
+  } finally {
+    clearTimeout(timer);
+    player.removeAttribute("src");
+    player.load();
+    URL.revokeObjectURL(url);
+  }
+}
+$("pick").onclick = () => $("files").click();
+$("files").onchange = async () => {
+  const files = Array.from($("files").files),
+    brand = $("importBrand").value.trim() || "Default";
+  $("files").value = "";
+  if (!files.length) return;
+  $("pick").disabled = true;
+  const errors = [];
+  let added = 0;
+  try {
+    const seen = new Set(
+      videos.filter((v) => v.brand === brand).map((v) => v.fileKey),
+    );
+    for (const file of files) {
+      $("report").textContent = "Đang nhập " + file.name;
+      try {
+        const fileKey = JSON.stringify([
+          file.name,
+          file.size,
+          file.lastModified,
+        ]);
+        if (seen.has(fileKey)) throw Error("Đã có trong kênh");
+        const seconds = await duration(file);
+        await run("add", {
+          id: crypto.randomUUID(),
+          created: Date.now(),
+          brand,
+          mode: "import",
+          title: file.name,
+          caption: "",
+          fileKey,
+          seconds,
+          blob: file.slice(0, file.size, "video/mp4"),
+          subs: "",
+          state: "review",
+          platforms: [],
+          when: "",
+          stats: {},
+        });
+        seen.add(fileKey);
+        added++;
+      } catch (e) {
+        errors.push(
+          file.name +
+            " — " +
+            (e.name === "QuotaExceededError"
+              ? "Hết dung lượng lưu trữ"
+              : e.message),
+        );
+      }
+    }
+    if (added) {
+      await load();
+      $("brand").value = brand;
+      filter = "review";
+      render();
+    }
+    $("report").textContent =
+      "Đã nhập " +
+      added +
+      "/" +
+      files.length +
+      " video. " +
+      (added ? "Cuộn xuống để thêm mô tả và duyệt. " : "") +
+      errors.join(" · ");
+  } catch (e) {
+    $("report").textContent = e.message;
+  } finally {
+    $("pick").disabled = false;
+  }
+};
