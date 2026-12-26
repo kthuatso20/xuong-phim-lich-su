@@ -17,3 +17,9 @@ Mở http://localhost:8000/ để kiểm tra kịch bản, cảnh và trình d�
 Đưa thư mục này vào kho Private. Mỗi thay đổi đi qua một nhánh và pull request. Sau khi hợp nhất, tài khoản chủ xuất bản mã đã duyệt lên Site hiện tại.
 
 Bản này bao gồm mã và tài nguyên tĩnh. Kịch bản, tệp dựng, danh sách video và cấu hình cá nhân lưu trong trình duyệt, nên dữ liệu đó cần được sao lưu riêng khi chuyển máy.
+
+## Shorts EN
+
+Mở /shorts-en/index.html qua máy chủ ở trên. Mỗi tập có MP4, JPG và SRT. Trạng thái và mô tả lưu tại trình duyệt theo mã tập. Không có tự động đăng.
+
+Để dựng lại, dùng Python 3.12 và FFmpeg trong tools/shorts-en theo dist/shorts-en/ke-hoach.md. Sao chép các tệp MP4, JPG và SRT từ out/shorts vào dist/shorts-en/out/shorts sau khi duyệt. Cập nhật library.js nếu thay đổi danh sách video.

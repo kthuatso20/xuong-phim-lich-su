@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:02,033
+Which gray tile looks lighter?
+
+2
+00:00:02,033 --> 00:00:04,733
+Make your choice before the backgrounds move.
+
+3
+00:00:04,733 --> 00:00:07,267
+Watch the two little squares in the middle.
+
+4
+00:00:07,267 --> 00:00:09,633
+Now slide the backgrounds away.
+
+5
+00:00:09,633 --> 00:00:12,333
+The squares merge into one solid strip.
+
+6
+00:00:12,333 --> 00:00:14,967
+Both are exactly the same shade of gray.
+
+7
+00:00:14,967 --> 00:00:18,133
+Bring back the contrast, and look again.

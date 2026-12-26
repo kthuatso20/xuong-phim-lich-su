@@ -1,0 +1,13 @@
+﻿Tập,Nền tảng,Mốc,Độ dài giây,Ngày đăng,Views,Xem TB giây,Chia sẻ,Xem TB %,Chia sẻ/1000,Quốc gia,Xem hết %,Chọn xem %,Chi phí
+dots,TikTok,48h,18.4,,,,,"=IF(G2="""","""",ROUND(100*G2/D2,1))","=IF(OR(F2<=0,H2=""""),"""",ROUND(1000*H2/F2,2))"
+dots,TikTok,7d,18.4,,,,,"=IF(G3="""","""",ROUND(100*G3/D3,1))","=IF(OR(F3<=0,H3=""""),"""",ROUND(1000*H3/F3,2))"
+dots,YouTube Shorts,48h,18.4,,,,,"=IF(G4="""","""",ROUND(100*G4/D4,1))","=IF(OR(F4<=0,H4=""""),"""",ROUND(1000*H4/F4,2))"
+dots,YouTube Shorts,7d,18.4,,,,,"=IF(G5="""","""",ROUND(100*G5/D5,1))","=IF(OR(F5<=0,H5=""""),"""",ROUND(1000*H5/F5,2))"
+light,TikTok,48h,18.2,,,,,"=IF(G6="""","""",ROUND(100*G6/D6,1))","=IF(OR(F6<=0,H6=""""),"""",ROUND(1000*H6/F6,2))"
+light,TikTok,7d,18.2,,,,,"=IF(G7="""","""",ROUND(100*G7/D7,1))","=IF(OR(F7<=0,H7=""""),"""",ROUND(1000*H7/F7,2))"
+light,YouTube Shorts,48h,18.2,,,,,"=IF(G8="""","""",ROUND(100*G8/D8,1))","=IF(OR(F8<=0,H8=""""),"""",ROUND(1000*H8/F8,2))"
+light,YouTube Shorts,7d,18.2,,,,,"=IF(G9="""","""",ROUND(100*G9/D9,1))","=IF(OR(F9<=0,H9=""""),"""",ROUND(1000*H9/F9,2))"
+rails,TikTok,48h,18.3,,,,,"=IF(G10="""","""",ROUND(100*G10/D10,1))","=IF(OR(F10<=0,H10=""""),"""",ROUND(1000*H10/F10,2))"
+rails,TikTok,7d,18.3,,,,,"=IF(G11="""","""",ROUND(100*G11/D11,1))","=IF(OR(F11<=0,H11=""""),"""",ROUND(1000*H11/F11,2))"
+rails,YouTube Shorts,48h,18.3,,,,,"=IF(G12="""","""",ROUND(100*G12/D12,1))","=IF(OR(F12<=0,H12=""""),"""",ROUND(1000*H12/F12,2))"
+rails,YouTube Shorts,7d,18.3,,,,,"=IF(G13="""","""",ROUND(100*G13/D13,1))","=IF(OR(F13<=0,H13=""""),"""",ROUND(1000*H13/F13,2))"
