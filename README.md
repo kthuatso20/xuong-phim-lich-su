@@ -23,3 +23,9 @@ Bản này bao gồm mã và tài nguyên tĩnh. Kịch bản, tệp dựng, dan
 Mở /shorts-en/index.html qua máy chủ ở trên. Mỗi tập có MP4, JPG và SRT. Trạng thái và mô tả lưu tại trình duyệt theo mã tập. Không có tự động đăng.
 
 Để dựng lại, dùng Python 3.12 và FFmpeg trong tools/shorts-en theo dist/shorts-en/ke-hoach.md. Sao chép các tệp MP4, JPG và SRT từ out/shorts vào dist/shorts-en/out/shorts sau khi duyệt. Cập nhật library.js nếu thay đổi danh sách video.
+
+## Hàng đợi Shorts trên máy người dùng
+
+Mở shorts-en/create.html qua HTTPS hoặc localhost, dựng xong rồi vào shorts-en/queue.html trong cùng trình duyệt. Nếu mở sẵn hàng đợi ở tab khác, nhấn Làm mới. Video mới, phụ đề và mô tả được lưu trong IndexedDB. Không có đồng bộ giữa thiết bị. Hãy tải bản sao trước khi xóa dữ liệu trang.
+
+Chọn nền tảng, giờ máy và khoảng cách trước khi duyệt. Các video cùng tên kênh và chung nền tảng được phân giờ theo thứ tự duyệt. Xuất ZIP lấy tất cả video đã xếp lịch của kênh đang lọc. Mục Đã xuất gói cho tải lại. Đối chiếu slug thư mục với tài khoản AutoSocial trước khi sử dụng. Lịch CSV là kế hoạch, không thiết lập scheduler hay đăng bài. Dữ liệu hiệu quả nhập tay theo nền tảng, chi phí chung cần phân bổ một lần.

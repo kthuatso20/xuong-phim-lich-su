@@ -1,3 +1,4 @@
+import { saveVideo } from "./store.js";
 import { Muxer, ArrayBufferTarget } from "../vendor/mp4-muxer.mjs";
 const $ = (id) => document.getElementById(id);
 const canvas = $("screen"),
@@ -513,7 +514,7 @@ async function render(q, index, count) {
     if (ae && ae.state !== "closed") ae.close();
   }
 }
-function result(q, blob) {
+async function result(q, blob) {
   const time = (f) =>
     new Date(f * 40).toISOString().slice(11, 23).replace(".", ",");
   const subs = q.scenes
@@ -525,7 +526,7 @@ function result(q, blob) {
     .join("\n");
   const row = document.createElement("article");
   row.innerHTML =
-    '<video controls playsinline></video><div><strong></strong><p></p><a class="btn">Tải MP4</a><a>Tải SRT</a><button>Bỏ</button></div>';
+    '<video controls playsinline></video><div><strong></strong><p></p><a class="btn">Tải MP4</a><a>Tải SRT</a><button>Ẩn</button></div>';
   const url = URL.createObjectURL(blob),
     srt = URL.createObjectURL(new Blob([subs], { type: "text/plain" }));
   const name = q.mode + "-" + Date.now();
@@ -548,6 +549,13 @@ function result(q, blob) {
     URL.revokeObjectURL(srt);
   };
   $("results").prepend(row);
+  try {
+    await saveVideo(q, blob, subs, $("brand").value);
+  } catch {
+    row.querySelector("p").textContent += " · Không lưu được, hãy tải ngay.";
+    return false;
+  }
+  return true;
 }
 $("cancel").onclick = () => {
   stop = true;
@@ -577,11 +585,21 @@ $("go").onclick = async () => {
   $("progress").value = 0;
   $("cancel").hidden = $("progress").hidden = false;
   try {
+    let saved = 0;
     for (const [i, q] of batch.entries()) {
       const blob = await render(q, i, count);
-      result(q, blob);
+      if (await result(q, blob)) saved++;
     }
-    status("Đã tạo " + count + " video. Cuộn xuống để xem và tải tệp.");
+    status(
+      "Đã lưu " +
+        saved +
+        "/" +
+        count +
+        " video vào hàng đợi. " +
+        (saved === count
+          ? "Mở Hàng đợi để duyệt."
+          : "Tải ngay các video chưa lưu."),
+    );
   } catch (e) {
     status(e.message);
   } finally {
