@@ -353,7 +353,7 @@ load().catch(() =>
   msg("Không mở được kho video. Kiểm tra quyền lưu trữ trình duyệt."),
 );
 $("refresh").onclick = () => load().catch((e) => msg(e.message));
-import { remember, authorize, validate, transfer } from "./direct.js";
+import { remember, authorize, validate, transfer } from "./direct.js?v=2";
 let account = null;
 const receipt = (s) => ($("receipt").textContent = s);
 const eligible = () => subset().filter((v) => v.state === "ready");
@@ -382,7 +382,10 @@ $("connect").onclick = async () => {
       mode: "readwrite",
       id: "autosocial-queue",
     });
-    await validate(dir);
+    await validate(
+      dir,
+      eligible().flatMap((v) => v.platforms),
+    );
     account = dir;
     updateDirect();
     receipt("Đã nhận diện thư mục " + dir.name + ". Chưa chuyển tệp nào.");
@@ -416,7 +419,10 @@ $("send").onclick = async () => {
   document.body.inert = true;
   let done = 0;
   try {
-    await authorize(dir);
+    await authorize(
+      dir,
+      rows.flatMap((v) => v.platforms),
+    );
     if (
       !confirm(
         "Chuyển " +
