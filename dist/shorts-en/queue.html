@@ -6,6 +6,7 @@
   />
   <title>Hàng đợi · Xưởng phim</title>
   <style>
+    [hidden] {display:none !important;}
     * {
       box-sizing: border-box;
     }
@@ -184,6 +185,27 @@
   </header>
   <h1>Hàng đợi sản xuất</h1>
   <p>Tạo video → Duyệt nội dung → Xếp lịch → Chuyển sang AutoSocial</p>
+  <section>
+    <div class="actions">
+      <button class="ok" id="pick">＋ Nhập MP4 từ máy</button
+      ><input
+        type="file"
+        hidden
+        id="files"
+        multiple
+        accept=".mp4,video/mp4"
+      /><label
+        >Tên kênh trong xưởng<input
+          id="importBrand"
+          value="Default"
+          maxlength="50"
+      /></label>
+    </div>
+    <small
+      >Chọn một hoặc nhiều video. Video lưu tại trình duyệt và chờ bạn duyệt.
+      Chọn thư mục hồ sơ bên dưới để xác định nơi nhận.</small
+    ><output id="report" role="status"></output>
+  </section>
   <div id="summary"></div>
   <section style="border-left: 5px solid #12785c">
     <div class="line">
@@ -269,5 +291,5 @@
       </div>
     </article></template
   >
-  <script type="module" src="queue.js?v=direct1"></script>
+  <script type="module" src="queue.js?v=import1"></script>
 </html>
