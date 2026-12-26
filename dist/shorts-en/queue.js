@@ -1,3 +1,4 @@
+import { suggest } from "./captions.js";
 import { run } from "./store.js";
 import { zipSync, strToU8 } from "../vendor/fflate.mjs";
 const $ = (id) => document.getElementById(id);
@@ -121,6 +122,40 @@ function render() {
       new Date(v.created).toLocaleString("vi-VN");
     const caption = find("textarea");
     caption.value = v.caption;
+    const native = find(".native"), time = native.querySelector("input"),
+      send = native.querySelector("button"), note = native.querySelector("output");
+    native.hidden = !["ready","review"].includes(v.state) || !!v.delivered?.length;
+    if(v.native) find("small").append(" · Đã gửi bản hẹn, kiểm tra TikTok Studio");
+    const min = Math.ceil((Date.now()+1200000)/300000)*300000;
+    let at = Math.ceil((Date.parse(v.when)||min)/300000)*300000;
+    while(videos.some(x=>x.native && Date.parse(x.when)===at)) at+=21600000;
+    time.value = format(new Date(at));
+    send.onclick = async () => {
+      send.disabled = true;
+      try {
+        if(!account) await $("connect").onclick();
+        if(!account) throw Error("Chọn thư mục hồ sơ AutoSocial phía trên trước.");
+        const when = time.value, text = caption.value.trim(), dest = account;
+        if(!text || text.length>1500) throw Error("Kiểm tra mô tả.");
+        if(!time.validity.valid || !(Date.parse(when)>Date.now()+600000))
+          throw Error("Chọn giờ cách hiện tại trên 10 phút, phút chia hết cho 5.");
+        if(v.state==="ready" && v.platforms.some(p=>p!=="tiktok"))
+          throw Error("Đưa về chờ duyệt trước khi chuyển riêng TikTok.");
+        await authorize(dest,["tiktok"]);
+        note.textContent="Đang chuyển…";
+        await navigator.locks.request("shorts-transfer", async()=>{
+          const all=await run("getAll");
+          const current=all.find(x=>x.id===v.id);
+          if(!current || current.state!==v.state || current.delivered?.length ||
+            all.some(x=>x.native && x.when===when)) throw Error("Đã gửi hoặc trùng giờ. Làm mới và kiểm tra.");
+          await stage(dest,v,text,when);
+          Object.assign(v,{native:true,when,caption:text,platforms:["tiktok"],delivered:["tiktok"],destination:dest.name,state:"direct"});
+          await run("put",v);
+        });
+        render();
+        receipt("Đã chuyển yêu cầu. Xác nhận lịch trong TikTok Studio trước khi tắt máy.");
+      } catch(e) { note.textContent=e.message; } finally { send.disabled=false; }
+    };
     caption.disabled =
       ["sent", "direct"].includes(v.state) || !!v.delivered?.length;
     const persist = () =>
@@ -353,7 +388,7 @@ load().catch(() =>
   msg("Không mở được kho video. Kiểm tra quyền lưu trữ trình duyệt."),
 );
 $("refresh").onclick = () => load().catch((e) => msg(e.message));
-import { remember, authorize, validate, transfer } from "./direct.js?v=2";
+import { remember, authorize, validate, transfer, stage } from "./direct.js?v=3";
 let account = null;
 const receipt = (s) => ($("receipt").textContent = s);
 const eligible = () => subset().filter((v) => v.state === "ready");
@@ -548,7 +583,7 @@ $("files").onchange = async () => {
           brand,
           mode: "import",
           title: file.name,
-          caption: "",
+          caption: suggest(file.name),
           fileKey,
           seconds,
           blob: file.slice(0, file.size, "video/mp4"),

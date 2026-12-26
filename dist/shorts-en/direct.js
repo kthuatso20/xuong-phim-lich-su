@@ -124,3 +124,17 @@ export async function authorize(dir, required) {
     throw Error("Cần quyền ghi thư mục để chuyển video.");
   await validate(dir, required);
 }
+
+// Never put native scheduling requests into the immediate posting queue.
+export async function stage(account,v,caption,when) {
+  const platform = await platformDir(account,"tiktok");
+  const dir = await platform.getDirectoryHandle("studio",{create:true});
+  const active = await read(dir,"active.txt");
+  if(!active || Math.abs(Date.now()-active.lastModified)>30000) throw Error("Mở Xưởng phim bằng ứng dụng kết nối AutoSocial và chọn đúng hồ sơ đang chạy.");
+  const ticket = v.id+".json";
+  if ((await read(dir,ticket))?.size) throw Error("Yêu cầu đã tồn tại. Kiểm tra TikTok Studio.");
+  await write(dir,v.id+".mp4",v.blob);
+  await write(dir,ticket,new Blob([JSON.stringify({
+    caption,at:new Date(when).toISOString(),size:v.blob.size,ai:true
+  })]));
+}

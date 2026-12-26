@@ -203,13 +203,13 @@
     </div>
     <small
       >Chọn một hoặc nhiều video. Video lưu tại trình duyệt và chờ bạn duyệt.
-      Chọn thư mục hồ sơ bên dưới để xác định nơi nhận.</small
+      Mô tả gợi ý theo tên tệp, có thể sửa trước khi gửi.</small
     ><output id="report" role="status"></output>
   </section>
   <div id="summary"></div>
   <section style="border-left: 5px solid #12785c">
     <div class="line">
-      <strong>AutoSocial · Chuyển trực tiếp</strong
+      <strong>AutoSocial · Hồ sơ nhận video</strong
       ><a href="http://127.0.0.1:3000/" target="_blank" rel="noopener"
         >Mở dashboard ↗</a
       >
@@ -218,8 +218,12 @@
     <div class="actions">
       <button id="connect">Chọn thư mục hồ sơ</button
       ><button hidden id="forget">Quên thư mục</button
-      ><button class="ok" id="send" disabled>Chuyển video đã duyệt</button>
+      >
     </div>
+    <p><b>TikTok Studio · Hẹn giờ trên TikTok</b></p>
+    <small>Chọn thư mục hồ sơ một lần. Dùng nút “Gửi hẹn giờ TikTok” trên từng video với AutoSocial có phần mở rộng Studio. Kiểm tra giờ, nhãn AI và xác nhận trong TikTok Studio. Chỉ tắt máy sau khi TikTok hiển thị bài đã hẹn.</small>
+    <details><summary>Hàng đợi cũ · cần bật máy</summary>
+    <button class="ok" id="send" disabled>Chuyển video đã duyệt</button>
     <p style="margin-top: 12px">
       Dùng Chrome hoặc Edge trên máy tính. Chọn
       <code style="overflow-wrap: anywhere"
@@ -232,7 +236,7 @@
       xưởng không tự đồng bộ. Nếu bật bộ hẹn giờ, AutoSocial có thể đăng theo
       lịch riêng.</small
     >
-    <output id="receipt" role="status"></output>
+    </details><output id="receipt" role="status"></output>
   </section>
   <section>
     <details open>
@@ -281,9 +285,14 @@
         <label style="width: 100%"
           >Mô tả đăng bài<textarea rows="2" maxlength="1500"></textarea>
         </label>
+        <div class="actions native" style="margin:12px 0">
+          <label>Giờ máy · TikTok<input type="datetime-local" step="300"></label>
+          <button class="ok">Gửi hẹn giờ TikTok</button>
+          <output role="status"></output>
+        </div>
         <div class="slots"></div>
         <div class="actions">
-          <button class="ok approve">Duyệt và xếp lịch</button
+          <button class="ok approve">Duyệt theo lịch cũ</button
           ><button class="undo">Đưa về chờ duyệt</button><a download>MP4</a
           ><button class="remove">Xoá</button>
         </div>
@@ -291,5 +300,5 @@
       </div>
     </article></template
   >
-  <script type="module" src="queue.js?v=folders2"></script>
+  <script type="module" src="queue.js?v=native3"></script>
 </html>
