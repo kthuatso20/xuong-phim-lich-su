@@ -77,7 +77,7 @@
     }
     #summary {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 12px;
       margin: 20px 0;
     }
@@ -183,8 +183,35 @@
     </nav>
   </header>
   <h1>Hàng đợi sản xuất</h1>
-  <p>Tạo video → Duyệt nội dung → Xếp lịch → Xuất gói AutoSocial</p>
+  <p>Tạo video → Duyệt nội dung → Xếp lịch → Chuyển sang AutoSocial</p>
   <div id="summary"></div>
+  <section style="border-left: 5px solid #12785c">
+    <div class="line">
+      <strong>AutoSocial · Chuyển trực tiếp</strong
+      ><a href="http://127.0.0.1:3000/" target="_blank" rel="noopener"
+        >Mở dashboard ↗</a
+      >
+    </div>
+    <p id="connection">Chưa chọn hồ sơ</p>
+    <div class="actions">
+      <button id="connect">Chọn thư mục hồ sơ</button
+      ><button hidden id="forget">Quên thư mục</button
+      ><button class="ok" id="send" disabled>Chuyển video đã duyệt</button>
+    </div>
+    <p style="margin-top: 12px">
+      Dùng Chrome hoặc Edge trên máy tính. Chọn
+      <code style="overflow-wrap: anywhere"
+        >C:&#92;Users&#92;Tên-người-dùng&#92;AutoSocial&#92;queue&#92;default</code
+      >
+      hoặc thư mục kênh tương ứng. Chỉ chuyển MP4 và mô tả vào pending.
+    </p>
+    <small
+      >Giữ bộ hẹn giờ AutoSocial ở trạng thái Stopped trong lúc chuyển. Lịch của
+      xưởng không tự đồng bộ. Nếu bật bộ hẹn giờ, AutoSocial có thể đăng theo
+      lịch riêng.</small
+    >
+    <output id="receipt" role="status"></output>
+  </section>
   <section>
     <details open>
       <summary>Lịch dự kiến cho video mới duyệt</summary>
@@ -242,5 +269,5 @@
       </div>
     </article></template
   >
-  <script type="module" src="queue.js"></script>
+  <script type="module" src="queue.js?v=direct1"></script>
 </html>

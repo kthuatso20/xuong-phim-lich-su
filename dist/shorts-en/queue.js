@@ -5,6 +5,7 @@ const names = {
   all: "Tất cả",
   review: "Chờ duyệt",
   ready: "Đã xếp lịch",
+  direct: "Đã chuyển",
   sent: "Đã xuất gói",
 };
 const channels = {
@@ -85,10 +86,13 @@ function render() {
     };
     $("summary").append(b);
   }
+  updateDirect();
   $("zip").textContent =
     filter === "sent" ? "Tải lại ZIP đã xuất" : "Xuất ZIP đã duyệt";
   $("zip").disabled = !all.some(
-    (x) => x.state === (filter === "sent" ? "sent" : "ready"),
+    (x) =>
+      !x.delivered?.length &&
+      x.state === (filter === "sent" ? "sent" : "ready"),
   );
   $("list").replaceChildren();
   if (!rows.length)
@@ -113,7 +117,8 @@ function render() {
       new Date(v.created).toLocaleString("vi-VN");
     const caption = find("textarea");
     caption.value = v.caption;
-    caption.disabled = v.state === "sent";
+    caption.disabled =
+      ["sent", "direct"].includes(v.state) || !!v.delivered?.length;
     const persist = () =>
       run("put", v).catch(() =>
         msg("Không lưu được thay đổi. Kiểm tra dung lượng trình duyệt."),
@@ -130,7 +135,11 @@ function render() {
         v.platforms.map((p) => channels[p]).join(" + ");
     }
     find(".approve").hidden = v.state !== "review";
-    find(".undo").hidden = v.state === "review";
+    if (v.destination)
+      find(".slots").append(
+        " · AutoSocial / " + v.destination + " · " + v.delivered.join(", "),
+      );
+    find(".undo").hidden = v.state === "review" || !!v.delivered?.length;
     find(".approve").onclick = async () => {
       try {
         const platforms = selected($("channels"));
@@ -275,7 +284,11 @@ $("csv").onclick = () =>
   download(new Blob([csv(subset())], { type: "text/csv" }), "bao-cao.csv");
 $("zip").onclick = async () => {
   const rows = subset()
-    .filter((v) => v.state === (filter === "sent" ? "sent" : "ready"))
+    .filter(
+      (v) =>
+        !v.delivered?.length &&
+        v.state === (filter === "sent" ? "sent" : "ready"),
+    )
     .sort((a, b) => a.when.localeCompare(b.when));
   if (!rows.length) return;
   $("zip").disabled = true;
@@ -335,4 +348,131 @@ async function load() {
 load().catch(() =>
   msg("Không mở được kho video. Kiểm tra quyền lưu trữ trình duyệt."),
 );
-$("refresh").onclick = () => load().catch(e=>msg(e.message));
+$("refresh").onclick = () => load().catch((e) => msg(e.message));
+import { remember, authorize, validate, transfer } from "./direct.js";
+let account = null;
+const receipt = (s) => ($("receipt").textContent = s);
+const eligible = () => subset().filter((v) => v.state === "ready");
+function updateDirect() {
+  const rows = eligible();
+  $("send").disabled =
+    !account || !rows.length || new Set(rows.map((v) => v.brand)).size > 1;
+  $("forget").hidden = !account;
+  $("connect").disabled = !window.showDirectoryPicker;
+  $("connection").textContent = !window.showDirectoryPicker
+    ? "Trình duyệt chưa hỗ trợ ghi thư mục. Bạn có thể dùng ZIP."
+    : account
+      ? "Hồ sơ: " +
+        account.name +
+        " · " +
+        rows.length +
+        " video đã duyệt" +
+        (new Set(rows.map((v) => v.brand)).size > 1
+          ? " · Lọc một kênh bên dưới để chuyển."
+          : "")
+      : "Chưa chọn hồ sơ";
+}
+$("connect").onclick = async () => {
+  try {
+    const dir = await window.showDirectoryPicker({
+      mode: "readwrite",
+      id: "autosocial-queue",
+    });
+    await validate(dir);
+    account = dir;
+    updateDirect();
+    receipt("Đã nhận diện thư mục " + dir.name + ". Chưa chuyển tệp nào.");
+    await remember(dir).catch(() =>
+      receipt("Đã kết nối cho phiên này. Lần sau cần chọn lại thư mục."),
+    );
+  } catch (e) {
+    if (e.name !== "AbortError") receipt(e.message);
+  }
+};
+$("forget").onclick = async () => {
+  account = null;
+  updateDirect();
+  await remember(null);
+  receipt(
+    "Đã quên thư mục. Bạn có thể thu hồi quyền tại cài đặt trang của trình duyệt.",
+  );
+};
+$("send").onclick = async () => {
+  const dir = account;
+  const rows = eligible().sort((a, b) => a.when.localeCompare(b.when));
+  if (!dir || !rows.length || new Set(rows.map((v) => v.brand)).size !== 1)
+    return;
+  const targets = [...new Set(rows.flatMap((v) => v.platforms))].map(
+    (p) => channels[p],
+  );
+  const count = rows.reduce(
+    (n, v) => n + v.platforms.length - (v.delivered?.length || 0),
+    0,
+  );
+  document.body.inert = true;
+  let done = 0;
+  try {
+    await authorize(dir);
+    if (
+      !confirm(
+        "Chuyển " +
+          rows.length +
+          " video của " +
+          rows[0].brand +
+          " đến hồ sơ " +
+          dir.name +
+          " (" +
+          targets.join(", ") +
+          ")?\nHãy chắc chắn bộ hẹn giờ đang Stopped. Lịch dự kiến không được chuyển.",
+      )
+    )
+      return;
+    await navigator.locks.request("shorts-transfer", async () => {
+      const current = await run("getAll");
+      for (const item of rows) {
+        const v = current.find((x) => x.id === item.id);
+        if (
+          !v ||
+          v.state !== "ready" ||
+          v.when !== item.when ||
+          v.platforms.join() !== item.platforms.join() ||
+          v.brand !== item.brand
+        )
+          throw Error("Hàng đợi đã thay đổi. Hãy làm mới.");
+        if (v.destination && v.destination !== dir.name)
+          throw Error(
+            "Chọn lại hồ sơ " + v.destination + " để hoàn tất lô đang chuyển.",
+          );
+        v.delivered ??= [];
+        for (const p of v.platforms) {
+          if (v.delivered.includes(p)) continue;
+          receipt(
+            "Đang chuyển " + (done + 1) + "/" + count + " · " + channels[p],
+          );
+          await transfer(dir, v, p);
+          v.destination = dir.name;
+          v.delivered.push(p);
+          if (v.delivered.length === v.platforms.length) v.state = "direct";
+          await run("put", v);
+          done++;
+        }
+      }
+    });
+    receipt(
+      "Đã chuyển " +
+        done +
+        " bản MP4 kèm mô tả vào pending. Kiểm tra Pending trong AutoSocial. Chưa xác nhận đăng bài.",
+    );
+  } catch (e) {
+    receipt("Đã chuyển " + done + "/" + count + ". " + e.message);
+  } finally {
+    document.body.inert = false;
+    await load();
+  }
+};
+remember()
+  .then((dir) => {
+    account = dir || null;
+    updateDirect();
+  })
+  .catch(() => updateDirect());
