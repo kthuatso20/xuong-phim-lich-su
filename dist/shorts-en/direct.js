@@ -25,19 +25,39 @@ export function remember(value) {
     };
   });
 }
-export async function validate(dir) {
+async function optionalDir(dir, name) {
   try {
-    for (const p of platforms) {
-      const sub = await dir.getDirectoryHandle(p);
-      for (const slot of ["pending", "posted", "failed"])
-        await sub.getDirectoryHandle(slot);
-    }
+    return await dir.getDirectoryHandle(name);
   } catch (e) {
-    if (e.name === "NotAllowedError") throw e;
-    throw Error(
-      "Chọn thư mục hồ sơ chứa tiktok, youtube và instagram, ví dụ AutoSocial\\queue\\default.",
-    );
+    if (e.name === "NotFoundError") return null;
+    throw e;
   }
+}
+async function platformDir(dir, p) {
+  if (dir.name.toLowerCase() === p && (await optionalDir(dir, "pending")))
+    return dir;
+  return optionalDir(dir, p);
+}
+export async function validate(dir, required = []) {
+  const found = [];
+  for (const p of required.length ? new Set(required) : platforms) {
+    const sub = await platformDir(dir, p);
+    if (sub && (await optionalDir(sub, "pending"))) found.push(p);
+    else if (required.length)
+      throw Error(
+        "Không thấy " +
+          p +
+          "\\pending trong " +
+          dir.name +
+          ". Chọn đúng thư mục hồ sơ AutoSocial.",
+      );
+  }
+  if (!found.length)
+    throw Error(
+      "Đã chọn “" +
+        dir.name +
+        "”. Hãy chọn AutoSocial\\queue\\default hoặc thư mục tiktok chứa pending. Không chọn chính pending hay thư mục video.",
+    );
 }
 async function read(dir, name) {
   try {
@@ -67,14 +87,15 @@ export async function transfer(account, video, p) {
     !video.platforms.includes(p)
   )
     throw Error("Video chưa được duyệt cho nền tảng này.");
-  const platform = await account.getDirectoryHandle(p);
+  const platform = await platformDir(account, p);
   const dir = await platform.getDirectoryHandle("pending");
   const stem =
     video.when.replace(/[-:]/g, "") + "-" + video.mode + "-" + video.id;
   const file = stem + ".mp4",
     desc = stem + ".description";
   for (const slot of ["posted", "failed"]) {
-    if (await read(await platform.getDirectoryHandle(slot), file))
+    const archive = await optionalDir(platform, slot);
+    if (archive && (await read(archive, file)))
       throw Error(
         p +
           ": video đã nằm trong " +
@@ -98,8 +119,8 @@ export async function transfer(account, video, p) {
   await write(dir, desc, new Blob([video.caption]));
   await write(dir, file, video.blob);
 }
-export async function authorize(dir) {
+export async function authorize(dir, required) {
   if ((await dir.requestPermission(rw)) !== "granted")
     throw Error("Cần quyền ghi thư mục để chuyển video.");
-  await validate(dir);
+  await validate(dir, required);
 }
