@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:02,000
+Which yellow bar is longer?
+
+2
+00:00:02,000 --> 00:00:04,733
+The upper one might look like a safe bet.
+
+3
+00:00:04,733 --> 00:00:07,433
+Those rails make it seem farther away.
+
+4
+00:00:07,433 --> 00:00:09,433
+Let's take away the tracks.
+
+5
+00:00:09,433 --> 00:00:12,100
+Now line up the ends of both bars.
+
+6
+00:00:12,100 --> 00:00:15,133
+They match perfectly, down to the last pixel.
+
+7
+00:00:15,133 --> 00:00:18,267
+Put the rails back. Does your answer change?

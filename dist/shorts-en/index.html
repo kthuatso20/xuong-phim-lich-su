@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shorts EN · Xưởng phim 3D</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f1;color:#162c28;font:16px/1.5 Arial,sans-serif;margin:auto;width:92%;max-width:1250px}
+header,nav,section,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,section{justify-content:space-between}header{padding:20px 0;border-bottom:1px solid #ced8cf}header b{font-size:20px}
+a{color:#126354;text-underline-offset:4px}h1{font-size:clamp(38px,6vw,64px);margin:0;letter-spacing:-2px}section{padding:26px 0}
+small{font-weight:bold;letter-spacing:1px;color:#246359}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px}
+article{background:white;border:1px solid #d8dfdb;padding:17px;border-radius:20px;min-width:0}
+video{width:100%;aspect-ratio:9/16;max-height:52vh;background:#091125;border-radius:12px;display:block;margin:12px 0}
+textarea{width:100%;background:#f5f6f1;border:1px solid #dde4dd;padding:10px;border-radius:9px;resize:vertical;font:15px/1.45 Arial;color:inherit}
+button,select,.save{cursor:pointer;border-radius:10px;font:600 14px Arial;padding:11px;border:1px solid #ced8cf;background:white;color:#164b43}
+.save{background:#126354;color:white;text-decoration:none}h3{margin:10px 0}footer{padding:28px 0}label{display:block;margin:14px 0 6px}nav{gap:12px}
+</style>
+<header><b>▶ Xưởng phim 3D</b><nav><a href="../">Phim 3D</a><a href="../shorts.html">Shorts 2D</a><strong>Shorts EN</strong></nav></header>
+<section><div><small>SHORTS EN　 /　 TIKTOK + YOUTUBE</small><h1>Second Look</h1>1080 × 1920 · 30 fps · Tiếng Anh Mỹ</div>
+<div><output id="count"></output>　<select aria-label="Lọc video" id="filter"><option value="">Tất cả video</option><option>Chờ duyệt</option><option>Sẵn sàng</option><option>Đã đăng</option></select></div></section>
+<main></main>
+<footer><a download href="ke-hoach.md">Kế hoạch 90 ngày</a><a download href="tracking.csv">Bảng theo dõi CSV</a><span id="notice" role="status">Mô tả và trạng thái được lưu trên trình duyệt này.</span></footer>
+<template>
+<article>
+<section style="padding:0"><small></small><select aria-label="Trạng thái"><option>Chờ duyệt</option><option>Sẵn sàng</option><option>Đã đăng</option></select></section>
+<video controls playsinline preload="metadata"></video>
+<h3></h3><nav><a class="save" download>Tải MP4</a><a download>Ảnh bìa</a><a download>Phụ đề SRT</a></nav>
+<label>Mô tả tiếng Anh<textarea rows="4"></textarea></label><button>Sao chép mô tả</button>
+</article>
+</template>
+<script type="module" src="library.js"></script></html>

@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:02,000
+Which orange dot looks bigger?
+
+2
+00:00:02,000 --> 00:00:04,633
+Pick the top one, or the bottom one.
+
+3
+00:00:04,633 --> 00:00:07,167
+Keep your eyes on the orange dots.
+
+4
+00:00:07,167 --> 00:00:09,667
+Watch the blue circles slide away.
+
+5
+00:00:09,667 --> 00:00:12,233
+Both orange dots fit the same ring.
+
+6
+00:00:12,233 --> 00:00:16,000
+The surrounding circles change how big each dot looks.
+
+7
+00:00:16,000 --> 00:00:18,400
+Watch what happens when they come back.
