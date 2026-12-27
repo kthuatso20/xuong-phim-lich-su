@@ -10,6 +10,23 @@ const themes = [
   ["#170d37", "#462685", "#b4fbff", "#ff91da"],
 ];
 const fps = 25;
+let reference;
+if(location.hash.startsWith("#lab=")){
+  try{
+    const data=JSON.parse(decodeURIComponent(location.hash.slice(5)));
+    if(Array.isArray(data.lines) && data.lines.length>=2 && data.lines.length<=10 &&
+       data.lines.every(t=>typeof t==="string" && t.length<=85 && !/[\r\n]/.test(t)) &&
+       Array.isArray(data.ratios) && data.ratios.length===data.lines.length &&
+       data.ratios.every(n=>Number.isFinite(n)&&n>0) &&
+       Math.abs(data.ratios.reduce((a,b)=>a+b)-1)<.0001 && [15,20,30,45].includes(data.seconds)){
+      reference=data.ratios;
+      document.getElementById("mode").value="story";
+      document.getElementById("script").value=data.lines.join("\n");
+      document.getElementById("seconds").value=data.seconds;
+      history.replaceState(null,"",location.pathname);
+    }
+  }catch{}
+}
 let draft,
   anim,
   stop = false,
@@ -97,7 +114,7 @@ function question() {
 function timing(q, clips) {
   const ratios =
     q.mode === "story"
-      ? q.lines.map(() => 1 / q.lines.length)
+      ? (reference?.length===q.lines.length ? reference : q.lines.map(() => 1 / q.lines.length))
       : [0.17, 0.21, 0.4, 0.22];
   let fraction = 0,
     previous = 0;
@@ -107,7 +124,7 @@ function timing(q, clips) {
     const duration = end - previous;
     previous = end;
     return Math.max(
-      duration,
+      Math.max(1,duration),
       clips
         ? Math.ceil((clips[i].samples.length / clips[i].rate + 0.18) * fps)
         : 0,
@@ -308,6 +325,7 @@ function reset(regen = true) {
   $("auto").hidden = story;
   $("hint").textContent =
     {
+      story: reference ? "Nhịp từ video mẫu. Đổi số dòng sẽ chia đều thời gian." : "",
       grid: "Tạo lưới ký tự, đếm ngược và tô sáng đáp án.",
       math: "Tạo phép tính với ba lựa chọn và tự tính đáp án.",
       memory: "Tạo mẫu ô sáng, che đi rồi hiện lại để đối chiếu.",
